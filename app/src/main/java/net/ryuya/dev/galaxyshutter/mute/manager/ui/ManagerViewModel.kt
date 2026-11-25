@@ -150,19 +150,15 @@ class ManagerViewModel(context: Context) : ViewModel() {
 
             // インストール
             _uiState.update { it.copy(installState = InstallState.Installing) }
-            when (val installResult = ShizukuInstaller.installApk(apkFile)) {
+            val installResult = ShizukuInstaller.installApk(apkFile)
+            checkInstalledVersion()
+            when (installResult) {
                 is InstallResult.Success -> {
                     // WRITE_SECURE_SETTINGS 権限付与
                     _uiState.update { it.copy(installState = InstallState.GrantingPermission) }
                     when (val grantResult = ShizukuInstaller.grantWriteSecureSettings()) {
                         is InstallResult.Success -> {
-                            val newInstalledVersion = releaseRepository.getInstalledVersion()
-                            _uiState.update {
-                                it.copy(
-                                    installState = InstallState.Done,
-                                    installedVersion = newInstalledVersion,
-                                )
-                            }
+                            _uiState.update { it.copy(installState = InstallState.Done) }
                         }
                         is InstallResult.Failure -> {
                             _uiState.update {
@@ -226,7 +222,9 @@ class ManagerViewModel(context: Context) : ViewModel() {
                         ),
                     )
 
-                when (val installResult = ShizukuInstaller.installApk(tempApk)) {
+                val installResult = ShizukuInstaller.installApk(tempApk)
+                checkInstalledVersion()
+                when (installResult) {
                     is InstallResult.Success -> {
                         _uiState.update { it.copy(installState = InstallState.GrantingPermission) }
                         when (val grantResult = ShizukuInstaller.grantWriteSecureSettings()) {

@@ -31,7 +31,7 @@ internal object CommandOutput {
                     try {
                         task()
                     } catch (error: Throwable) {
-                        process.destroyForcibly()
+                        runCatching { process.destroyForcibly() }
                         throw error
                     }
                 },
@@ -48,17 +48,19 @@ internal object CommandOutput {
             if (nanos <= 0) throw TimeoutException("Command timed out")
             return nanos
         }
+        // Shizuku's Process inherits the timed wait, which polls exitValue()
+        // and can receive an IllegalArgumentException while the command is running.
+        val exit = io.submit(Callable { process.waitFor() })
         try {
             if (input == null) process.outputStream.close()
-            if (!process.waitFor(remaining(), TimeUnit.NANOSECONDS))
-                throw TimeoutException("Command timed out")
+            val exitCode = exit.get(remaining(), TimeUnit.NANOSECONDS)
             writer?.get(remaining(), TimeUnit.NANOSECONDS)
             val stdout = output.get(remaining(), TimeUnit.NANOSECONDS)
             val stderr = errors?.get(remaining(), TimeUnit.NANOSECONDS) ?: ByteArray(0)
             if (stdout.size + stderr.size > maximumBytes)
                 throw IOException("Command output too large")
             return Result(
-                process.exitValue(),
+                exitCode,
                 String(stdout, Charsets.UTF_8) +
                     if (stderr.isEmpty()) "" else "\n" + String(stderr, Charsets.UTF_8),
             )
@@ -70,7 +72,8 @@ internal object CommandOutput {
             Thread.currentThread().interrupt()
             throw error
         } finally {
-            process.destroyForcibly()
+            runCatching { process.destroyForcibly() }
+            exit.cancel(true)
             output.cancel(true)
             errors?.cancel(true)
             writer?.cancel(true)

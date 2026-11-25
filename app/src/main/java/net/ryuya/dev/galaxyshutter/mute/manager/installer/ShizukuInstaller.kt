@@ -1,5 +1,8 @@
 package net.ryuya.dev.galaxyshutter.mute.manager.installer
 
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 import net.ryuya.dev.galaxyshutter.mute.manager.process.CommandOutput
 import net.ryuya.dev.galaxyshutter.mute.manager.shizuku.ShizukuHelper
 
@@ -13,7 +16,10 @@ object ShizukuInstaller {
     /** Galaxy Shutter Mute のパッケージ名 */
     private const val TARGET_PACKAGE = "net.ryuya.dev.galaxyshutter.mute"
 
-    fun installApk(apkFile: java.io.File): InstallResult {
+    suspend fun installApk(apkFile: File): InstallResult =
+        runInterruptible(Dispatchers.IO) { installApkBlocking(apkFile) }
+
+    private fun installApkBlocking(apkFile: File): InstallResult {
         return try {
             val newProcessMethod =
                 rikka.shizuku.Shizuku::class
@@ -75,15 +81,12 @@ object ShizukuInstaller {
      *
      * @return 付与結果（成功時 true）
      */
-    fun grantWriteSecureSettings(): InstallResult {
-        val command = "pm grant --user 0 $TARGET_PACKAGE android.permission.WRITE_SECURE_SETTINGS"
-        val (exitCode, output) = ShizukuHelper.runShellCommand(command)
-        return if (exitCode == 0) {
-            InstallResult.Success
-        } else {
-            InstallResult.Failure(output.trim())
+    suspend fun grantWriteSecureSettings(): InstallResult =
+        runInterruptible(Dispatchers.IO) {
+            val command = "pm grant --user 0 $TARGET_PACKAGE android.permission.WRITE_SECURE_SETTINGS"
+            val (exitCode, output) = ShizukuHelper.runShellCommand(command)
+            if (exitCode == 0) InstallResult.Success else InstallResult.Failure(output.trim())
         }
-    }
 
     /**
      * 対象アプリのインストール済みバージョン名を取得する

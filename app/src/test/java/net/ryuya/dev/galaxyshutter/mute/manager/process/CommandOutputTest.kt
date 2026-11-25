@@ -2,10 +2,34 @@ package net.ryuya.dev.galaxyshutter.mute.manager.process
 
 import java.io.ByteArrayInputStream
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
 import org.junit.Test
 
 class CommandOutputTest {
+    @Test
+    fun remoteProcessUsesBlockingWaitAndReturnsItsExitCode() {
+        val child = ProcessBuilder("sh", "-c", "cat; sleep 0.2; exit 7").start()
+        val remote = object : Process() {
+            override fun getInputStream() = child.inputStream
+            override fun getOutputStream() = child.outputStream
+            override fun getErrorStream() = child.errorStream
+            override fun waitFor() = child.waitFor()
+            override fun exitValue(): Int = throw IllegalArgumentException("process hasn't exited")
+            override fun destroy() = child.destroy()
+        }
+        try {
+            val result = CommandOutput.collect(
+                remote, 5000, 1024, true, ByteArrayInputStream("APK payload".toByteArray()),
+            )
+            assertEquals(7, result.code)
+            assertEquals("APK payload", result.text)
+        } finally {
+            child.destroyForcibly()
+            assertTrue(child.waitFor(2, TimeUnit.SECONDS))
+        }
+    }
+
     @Test
     fun largeOutputIsDrainedBeforeWaitingForExit() {
         val process =
