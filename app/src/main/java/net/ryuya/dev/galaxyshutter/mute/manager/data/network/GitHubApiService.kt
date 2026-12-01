@@ -9,13 +9,9 @@ import retrofit2.http.Url
  */
 interface GitHubApiService {
 
-    /**
-     * 指定 URL から最新リリース情報を取得する
-     * URL は DataStore から読み込んだ設定値を使用する
-     *
-     * @param url 完全な API エンドポイント URL
-     * @return GitHubRelease オブジェクト
-     */
     @GET
-    suspend fun getLatestRelease(@Url url: String): GitHubRelease
+    suspend fun getRelease(@Url url: String): GitHubRelease
+
+    @GET
+    suspend fun getReleases(@Url url: String): List<GitHubRelease>
 }

@@ -18,9 +18,9 @@ ManagerのインストールにはAndroid 8以降が必要です。本体のシ�
 1. [Releases](https://github.com/OneUI-Mods/galaxy-shutter-mute-manager/releases)からManagerのrelease APKをインストールします。
 2. Shizukuを起動してManagerの認証を許可します。
 3. Managerを開き、「インストール」または「アップデート」を押します。
-4. 導入後にGalaxy Shutter Muteを開き、シャッター音を設定します。
+4. 導入後にGalaxy Shutter Muteを開きます。本体1.2以降では、そこで本体のShizukuアクセスを許可してください。
 
-本体の新しい版がある場合は更新ボタンを表示します。設定画面から配布先を変更することもできます。標準の配布先はOneUI Modsです。旧URLからもGitHubの転送で到達できます。
+安定版とプレリリースのうち、APKのある最新公開版を表示します。設定画面から配布先を変更することもできます。標準の配布先はOneUI Modsです。APKのファイル指定も利用でき、配布署名を確認してからインストールします。
 
 ## 制限
 

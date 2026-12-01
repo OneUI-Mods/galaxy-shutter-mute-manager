@@ -2,6 +2,15 @@ package net.ryuya.dev.galaxyshutter.mute.manager.ui
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.annotation.StringRes
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
+import net.ryuya.dev.galaxyshutter.mute.manager.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -16,6 +25,7 @@ import net.ryuya.dev.galaxyshutter.mute.manager.data.PreferencesRepository
 import net.ryuya.dev.galaxyshutter.mute.manager.data.model.GitHubRelease
 import net.ryuya.dev.galaxyshutter.mute.manager.installer.InstallResult
 import net.ryuya.dev.galaxyshutter.mute.manager.installer.ShizukuInstaller
+import net.ryuya.dev.galaxyshutter.mute.manager.installer.ShutterMutePackage
 import net.ryuya.dev.galaxyshutter.mute.manager.shizuku.ShizukuHelper
 import rikka.shizuku.Shizuku
 
@@ -39,11 +49,15 @@ class ManagerViewModel(context: Context) : ViewModel() {
             PreferencesRepository.DEFAULT_RELEASES_URL,
         )
 
+    private var releaseFetch: Job? = null
+    private val binderReceived = Shizuku.OnBinderReceivedListener { refreshShizuku() }
+    private val binderDead = Shizuku.OnBinderDeadListener { refreshShizuku() }
+
     /** Shizuku 権限結果コールバック */
     private val shizukuPermissionListener =
         Shizuku.OnRequestPermissionResultListener { _, grantResult ->
             if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                checkShizukuAndFetch()
+                refreshShizuku()
             } else {
                 _uiState.update { it.copy(shizukuState = ShizukuState.Denied) }
             }
@@ -51,48 +65,57 @@ class ManagerViewModel(context: Context) : ViewModel() {
 
     init {
         Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
+        Shizuku.addBinderReceivedListenerSticky(binderReceived)
+        Shizuku.addBinderDeadListener(binderDead)
         checkShizukuAndFetch()
     }
 
     override fun onCleared() {
         super.onCleared()
         Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
+        Shizuku.removeBinderReceivedListener(binderReceived)
+        Shizuku.removeBinderDeadListener(binderDead)
     }
 
-    /** Shizuku 状態を確認してから最新リリース情報を取得する */
     fun checkShizukuAndFetch() {
-        viewModelScope.launch {
-            val shizukuState =
-                when {
-                    !ShizukuHelper.isShizukuAvailable() -> ShizukuState.NotRunning
-                    !ShizukuHelper.hasShizukuPermission() -> ShizukuState.PermissionRequired
-                    else -> ShizukuState.Ready
-                }
-            _uiState.update { it.copy(shizukuState = shizukuState) }
-            // Shizukuの状態に関わらず、最新リリース情報は取得する
-            fetchLatestRelease()
-        }
+        refreshShizuku()
+        fetchLatestRelease()
     }
 
-    /** Shizuku 権限をリクエストする */
+    private fun refreshShizuku() {
+        val state = runCatching {
+            when {
+                !ShizukuHelper.isShizukuAvailable() -> ShizukuState.NotRunning
+                !ShizukuHelper.hasShizukuPermission() -> ShizukuState.PermissionRequired
+                else -> ShizukuState.Ready
+            }
+        }.getOrDefault(ShizukuState.NotRunning)
+        _uiState.update { it.copy(shizukuState = state) }
+    }
+
     fun requestShizukuPermission() {
-        ShizukuHelper.requestShizukuPermission()
+        runCatching { ShizukuHelper.requestShizukuPermission() }
+            .onFailure { refreshShizuku() }
     }
 
     /** GitHub Releases API から最新リリース情報を取得する */
     fun fetchLatestRelease() {
-        viewModelScope.launch {
+        releaseFetch?.cancel()
+        releaseFetch = viewModelScope.launch {
             _uiState.update { it.copy(isFetchingRelease = true, fetchError = null) }
             try {
                 val release = releaseRepository.getLatestRelease()
-                val installedVersion = releaseRepository.getInstalledVersion()
+                val installed = ShutterMutePackage.installed(context.packageManager)
                 _uiState.update {
                     it.copy(
                         latestRelease = release,
-                        installedVersion = installedVersion,
+                        installedVersion = installed?.name,
+                        installedUsesLegacyPermission = installed?.needsLegacyPermission == true,
                         isFetchingRelease = false,
                     )
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
@@ -109,199 +132,124 @@ class ManagerViewModel(context: Context) : ViewModel() {
         }
     }
 
-    /** インストール済みバージョンをローカルで再確認し、UI状態を更新する （バックグラウンド復帰時や定期ポーリング用） */
     fun checkInstalledVersion() {
-        val installedVersion = releaseRepository.getInstalledVersion()
-        _uiState.update { it.copy(installedVersion = installedVersion) }
+        val installed = ShutterMutePackage.installed(context.packageManager)
+        _uiState.update {
+            it.copy(
+                installedVersion = installed?.name,
+                installedUsesLegacyPermission = installed?.needsLegacyPermission == true,
+            )
+        }
     }
 
-    /** APK をダウンロードして Shizuku 経由でインストールし、 WRITE_SECURE_SETTINGS 権限を付与する */
     fun installOrUpdate() {
         val release = _uiState.value.latestRelease ?: return
-        val apkAsset = release.assets.firstOrNull { it.isApk } ?: return
-
+        val asset = release.assets.firstOrNull { it.isApk } ?: return
+        if (!beginInstall(InstallState.Downloading(0f))) return
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    installState = InstallState.Downloading(0f),
-                    installError = null,
-                )
+            val file = releaseRepository.downloadApk(asset.downloadUrl) { progress ->
+                _uiState.update { it.copy(installState = InstallState.Downloading(progress)) }
             }
-
-            // APK ダウンロード
-            val apkFile =
-                releaseRepository.downloadApk(apkAsset.downloadUrl) { progress ->
-                    _uiState.update { it.copy(installState = InstallState.Downloading(progress)) }
-                }
-
-            if (apkFile == null) {
-                _uiState.update {
-                    it.copy(
-                        installState = InstallState.Idle,
-                        installError =
-                            context.getString(
-                                net.ryuya.dev.galaxyshutter.mute.manager.R.string
-                                    .error_download_apk,
-                            ),
-                    )
-                }
+            if (file == null) {
+                failInstall(R.string.error_download_apk)
                 return@launch
             }
-
-            // インストール
-            _uiState.update { it.copy(installState = InstallState.Installing) }
-            val installResult = ShizukuInstaller.installApk(apkFile)
-            checkInstalledVersion()
-            when (installResult) {
-                is InstallResult.Success -> {
-                    // WRITE_SECURE_SETTINGS 権限付与
-                    _uiState.update { it.copy(installState = InstallState.GrantingPermission) }
-                    when (val grantResult = ShizukuInstaller.grantWriteSecureSettings()) {
-                        is InstallResult.Success -> {
-                            _uiState.update { it.copy(installState = InstallState.Done) }
-                        }
-                        is InstallResult.Failure -> {
-                            _uiState.update {
-                                it.copy(
-                                    installState = InstallState.Idle,
-                                    installError =
-                                        context.getString(
-                                            net.ryuya.dev.galaxyshutter.mute.manager.R.string
-                                                .error_grant_permission,
-                                            grantResult.message,
-                                        ),
-                                )
-                            }
-                        }
-                    }
-                    apkFile.delete()
-                }
-                is InstallResult.Failure -> {
-                    _uiState.update {
-                        it.copy(
-                            installState = InstallState.Idle,
-                            installError =
-                                context.getString(
-                                    net.ryuya.dev.galaxyshutter.mute.manager.R.string
-                                        .error_install_apk,
-                                    installResult.message,
-                                ),
-                        )
-                    }
-                }
+            try {
+                installVerified(file)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                failInstall(R.string.error_processing, error.localizedMessage)
+            } finally {
+                file.delete()
             }
         }
     }
 
-    /** GitHub Releases URL を保存する */
     fun saveReleasesUrl(url: String) {
         viewModelScope.launch {
             preferencesRepository.saveReleasesUrl(url)
+            fetchLatestRelease()
         }
     }
 
-    /** ローカルで選択された APK (Uri) をコピーしてインストールする */
-    fun installLocalApk(uri: android.net.Uri) {
+    fun installLocalApk(uri: Uri) {
+        if (!beginInstall(InstallState.Installing)) return
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    installState = InstallState.Installing,
-                    installError = null,
-                )
-            }
+            var tempApk: File? = null
             try {
-                val tempApk = java.io.File(context.cacheDir, "temp_local_install.apk")
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    tempApk.outputStream().use { output ->
-                        input.copyTo(output)
+                val file = runInterruptible(Dispatchers.IO) {
+                    File.createTempFile("shutter-local-", ".apk", context.cacheDir).also { staged ->
+                        tempApk = staged
+                        val input = context.contentResolver.openInputStream(uri)
+                            ?: throw java.io.IOException(context.getString(R.string.error_open_file))
+                        input.use { source -> staged.outputStream().use { source.copyTo(it) } }
                     }
                 }
-                    ?: throw Exception(
-                        context.getString(
-                            net.ryuya.dev.galaxyshutter.mute.manager.R.string.error_open_file,
-                        ),
-                    )
-
-                val installResult = ShizukuInstaller.installApk(tempApk)
-                checkInstalledVersion()
-                when (installResult) {
-                    is InstallResult.Success -> {
-                        _uiState.update { it.copy(installState = InstallState.GrantingPermission) }
-                        when (val grantResult = ShizukuInstaller.grantWriteSecureSettings()) {
-                            is InstallResult.Success -> {
-                                _uiState.update { it.copy(installState = InstallState.Done) }
-                            }
-                            is InstallResult.Failure -> {
-                                _uiState.update {
-                                    it.copy(
-                                        installState = InstallState.Idle,
-                                        installError =
-                                            context.getString(
-                                                net.ryuya.dev.galaxyshutter.mute.manager.R.string
-                                                    .error_grant_permission,
-                                                grantResult.message,
-                                            ),
-                                    )
-                                }
-                            }
-                        }
-                        tempApk.delete()
-                    }
-                    is InstallResult.Failure -> {
-                        _uiState.update {
-                            it.copy(
-                                installState = InstallState.Idle,
-                                installError =
-                                    context.getString(
-                                        net.ryuya.dev.galaxyshutter.mute.manager.R.string
-                                            .error_install_apk,
-                                        installResult.message,
-                                    ),
-                            )
-                        }
-                        tempApk.delete()
-                    }
-                }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        installState = InstallState.Idle,
-                        installError =
-                            context.getString(
-                                net.ryuya.dev.galaxyshutter.mute.manager.R.string.error_processing,
-                                e.localizedMessage,
-                            ),
-                    )
-                }
+                installVerified(file)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                failInstall(R.string.error_processing, error.localizedMessage)
+            } finally {
+                tempApk?.delete()
             }
         }
     }
 
-    /** 権限のみを再付与する */
-    fun grantPermissionOnly() {
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(installState = InstallState.GrantingPermission, installError = null)
-            }
-            when (val grantResult = ShizukuInstaller.grantWriteSecureSettings()) {
-                is InstallResult.Success -> {
-                    _uiState.update { it.copy(installState = InstallState.Done) }
-                }
-                is InstallResult.Failure -> {
-                    _uiState.update {
-                        it.copy(
-                            installState = InstallState.Idle,
-                            installError =
-                                context.getString(
-                                    net.ryuya.dev.galaxyshutter.mute.manager.R.string
-                                        .error_grant_permission,
-                                    grantResult.message,
-                                ),
-                        )
+    private suspend fun installVerified(file: File) {
+        val archive = withContext(Dispatchers.IO) {
+            ShutterMutePackage.archive(context.packageManager, file)
+        } ?: run {
+            failInstall(R.string.error_untrusted_apk)
+            return
+        }
+        _uiState.update { it.copy(installState = InstallState.Installing) }
+        try {
+            when (val result = ShizukuInstaller.installApk(file, archive.targetSdk)) {
+                is InstallResult.Failure -> failInstall(R.string.error_install_apk, result.message)
+                InstallResult.Success -> {
+                    val installed = ShutterMutePackage.installed(context.packageManager)
+                    if (installed?.code != archive.code || installed.targetSdk != archive.targetSdk) {
+                        failInstall(R.string.error_install_verification)
+                    } else if (installed.needsLegacyPermission) {
+                        grantLegacyPermission()
+                    } else {
+                        _uiState.update { it.copy(installState = InstallState.Done) }
                     }
                 }
             }
+        } finally {
+            checkInstalledVersion()
         }
+    }
+
+    fun grantPermissionOnly() {
+        if (ShutterMutePackage.installed(context.packageManager)?.needsLegacyPermission != true ||
+            !beginInstall(InstallState.GrantingPermission)
+        ) return
+        viewModelScope.launch { grantLegacyPermission() }
+    }
+
+    private suspend fun grantLegacyPermission() {
+        _uiState.update { it.copy(installState = InstallState.GrantingPermission) }
+        when (val result = ShizukuInstaller.grantWriteSecureSettings()) {
+            InstallResult.Success -> _uiState.update { it.copy(installState = InstallState.Done) }
+            is InstallResult.Failure -> failInstall(R.string.error_grant_permission, result.message)
+        }
+    }
+
+    private fun beginInstall(state: InstallState): Boolean {
+        val current = _uiState.value
+        if (current.installState != InstallState.Idle && current.installState != InstallState.Done)
+            return false
+        _uiState.value = current.copy(installState = state, installError = null)
+        return true
+    }
+
+    private fun failInstall(@StringRes label: Int, vararg args: Any?) {
+        val message = context.getString(label, *args)
+        _uiState.update { it.copy(installState = InstallState.Idle, installError = message) }
     }
 
     /** ViewModel ファクトリー */
@@ -318,6 +266,7 @@ data class ManagerUiState(
     val shizukuState: ShizukuState = ShizukuState.Checking,
     val latestRelease: GitHubRelease? = null,
     val installedVersion: String? = null,
+    val installedUsesLegacyPermission: Boolean = false,
     val isFetchingRelease: Boolean = false,
     val fetchError: String? = null,
     val installState: InstallState = InstallState.Idle,

@@ -20,7 +20,9 @@ The Manager requires Android 8+. Availability of the main app's shutter-sound se
 3. Open the Manager and choose **Install** or **Update**.
 4. Open Galaxy Shutter Mute after installation and configure the shutter sound.
 
-An update button appears when a newer main-app version is available. The distribution source can be changed in settings. OneUI Mods is the default; old URLs still reach it through GitHub redirects.
+Open Galaxy Shutter Mute after installation. For version 1.2 and later, authorize the main app separately in Shizuku.
+
+The Manager shows the newest published APK, including prereleases. The distribution source can be changed in settings. OneUI Mods is the default; you can also select a local APK. The Manager verifies the distribution signature before installation.
 
 ## Limitations
 

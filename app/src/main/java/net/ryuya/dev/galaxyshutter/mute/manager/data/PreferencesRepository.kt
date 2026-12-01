@@ -24,17 +24,17 @@ class PreferencesRepository(private val context: Context) {
         /** GitHub Releases API URL の設定キー */
         private val GITHUB_RELEASES_URL_KEY = stringPreferencesKey("github_releases_url")
 
-        /**
-         * デフォルトの GitHub Releases API URL
-         * リリース後に実際のリポジトリ URL に変更すること
-         */
-        const val DEFAULT_RELEASES_URL =
+        private const val OLD_DEFAULT_RELEASES_URL =
             "https://api.github.com/repos/ryuya0124/galaxy-shutter-mute/releases/latest"
+
+        const val DEFAULT_RELEASES_URL =
+            "https://api.github.com/repos/OneUI-Mods/galaxy-shutter-mute/releases"
     }
 
     /** 現在設定されている GitHub Releases URL の Flow */
     val releasesUrl: Flow<String> = context.dataStore.data.map { preferences ->
-        preferences[GITHUB_RELEASES_URL_KEY] ?: DEFAULT_RELEASES_URL
+        preferences[GITHUB_RELEASES_URL_KEY]?.takeUnless { it == OLD_DEFAULT_RELEASES_URL }
+            ?: DEFAULT_RELEASES_URL
     }
 
     /**

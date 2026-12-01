@@ -1,7 +1,6 @@
 package net.ryuya.dev.galaxyshutter.mute.manager.data
 
 import android.content.Context
-import android.content.pm.PackageManager
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -14,6 +13,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import net.ryuya.dev.galaxyshutter.mute.manager.data.model.GitHubRelease
+import net.ryuya.dev.galaxyshutter.mute.manager.data.model.newestInstallableRelease
 import net.ryuya.dev.galaxyshutter.mute.manager.data.network.RetrofitClient
 
 /** GitHub Releases API の呼び出しと APK ダウンロードを担うリポジトリ */
@@ -30,7 +30,13 @@ class GitHubReleaseRepository(
     suspend fun getLatestRelease(): GitHubRelease =
         withContext(Dispatchers.IO) {
             val url = preferencesRepository.releasesUrl.first()
-            RetrofitClient.apiService.getLatestRelease(url)
+            val service = RetrofitClient.apiService
+            if (URL(url).path.trimEnd('/').endsWith("/releases")) {
+                newestInstallableRelease(service.getReleases(url))
+                    ?: throw java.io.IOException("No published release with an APK")
+            } else {
+                service.getRelease(url)
+            }
         }
 
     /**
@@ -85,21 +91,4 @@ class GitHubReleaseRepository(
             }
         }
 
-    /**
-     * Galaxy Shutter Mute のインストール済みバージョン名を返す
-     *
-     * @return バージョン名（未インストールの場合は null）
-     */
-    fun getInstalledVersion(): String? {
-        return try {
-            context.packageManager
-                .getPackageInfo(
-                    "net.ryuya.dev.galaxyshutter.mute",
-                    0,
-                )
-                .versionName
-        } catch (e: PackageManager.NameNotFoundException) {
-            null
-        }
-    }
 }

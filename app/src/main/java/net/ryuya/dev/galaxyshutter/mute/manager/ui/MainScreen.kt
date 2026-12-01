@@ -143,18 +143,26 @@ fun MainScreen(
             }
             
             if (isInstalled) {
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = onGrantPermissionOnly,
-                    enabled = !isActionInProgress && uiState.shizukuState is ShizukuState.Ready,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(Icons.Rounded.VpnKey, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.grant_permission_only), style = MaterialTheme.typography.labelLarge)
+                if (uiState.installedUsesLegacyPermission) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = onGrantPermissionOnly,
+                        enabled = !isActionInProgress && uiState.shizukuState is ShizukuState.Ready,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Icon(Icons.Rounded.VpnKey, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.grant_permission_only), style = MaterialTheme.typography.labelLarge)
+                    }
+
+                } else {
+                    Text(
+                        text = stringResource(R.string.authorize_in_main_app),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))

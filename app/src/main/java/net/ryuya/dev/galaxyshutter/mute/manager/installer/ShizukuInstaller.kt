@@ -1,25 +1,21 @@
 package net.ryuya.dev.galaxyshutter.mute.manager.installer
 
+import android.os.Build
+import android.os.Process as AndroidProcess
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import net.ryuya.dev.galaxyshutter.mute.manager.process.CommandOutput
 import net.ryuya.dev.galaxyshutter.mute.manager.shizuku.ShizukuHelper
 
-/**
- * Shizuku 経由での APK インストールと権限付与を担うクラス
- *
- * Galaxy Shutter Mute はターゲット SDK が 21 のため、 `--bypass-low-target-sdk-block` オプションが必要
- */
-object ShizukuInstaller {
+/** Installs a verified Galaxy Shutter Mute APK using the currently authorized Android user. */
+internal object ShizukuInstaller {
+    private val userId = (AndroidProcess.myUid() / 100_000).toString()
 
-    /** Galaxy Shutter Mute のパッケージ名 */
-    private const val TARGET_PACKAGE = "net.ryuya.dev.galaxyshutter.mute"
+    suspend fun installApk(apkFile: File, targetSdk: Int): InstallResult =
+        runInterruptible(Dispatchers.IO) { installApkBlocking(apkFile, targetSdk) }
 
-    suspend fun installApk(apkFile: File): InstallResult =
-        runInterruptible(Dispatchers.IO) { installApkBlocking(apkFile) }
-
-    private fun installApkBlocking(apkFile: File): InstallResult {
+    private fun installApkBlocking(apkFile: File, targetSdk: Int): InstallResult {
         return try {
             val newProcessMethod =
                 rikka.shizuku.Shizuku::class
@@ -37,16 +33,13 @@ object ShizukuInstaller {
                     val process =
                         newProcessMethod.invoke(
                             null,
-                            arrayOf(
-                                "pm",
-                                "install",
-                                "--user",
-                                "0",
-                                "--bypass-low-target-sdk-block",
-                                "-r",
-                                "-S",
-                                apkFile.length().toString(),
-                            ),
+                            buildList {
+                                addAll(listOf("pm", "install", "--user", userId))
+                                if (needsLegacyInstallOption(Build.VERSION.SDK_INT, targetSdk)) {
+                                    add("--bypass-low-target-sdk-block")
+                                }
+                                addAll(listOf("-r", "-S", apkFile.length().toString()))
+                            }.toTypedArray(),
                             null,
                             null,
                         ) as Process
@@ -83,24 +76,12 @@ object ShizukuInstaller {
      */
     suspend fun grantWriteSecureSettings(): InstallResult =
         runInterruptible(Dispatchers.IO) {
-            val command = "pm grant --user 0 $TARGET_PACKAGE android.permission.WRITE_SECURE_SETTINGS"
+            val command = "pm grant --user $userId ${ShutterMutePackage.NAME} android.permission.WRITE_SECURE_SETTINGS"
             val (exitCode, output) = ShizukuHelper.runShellCommand(command)
             if (exitCode == 0) InstallResult.Success else InstallResult.Failure(output.trim())
         }
 
-    /**
-     * 対象アプリのインストール済みバージョン名を取得する
-     *
-     * @return バージョン名文字列（未インストールの場合は null）
-     */
-    fun getInstalledVersionName(): String? {
-        val (exitCode, output) =
-            ShizukuHelper.runShellCommand(
-                "dumpsys package $TARGET_PACKAGE | grep versionName",
-            )
-        if (exitCode != 0) return null
-        return output.trim().removePrefix("versionName=").trim().takeIf { it.isNotEmpty() }
-    }
+
 }
 
 /** インストール操作の結果を表す sealed class */

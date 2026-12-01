@@ -58,7 +58,6 @@ fun ManagerApp() {
                         onSave = { url ->
                             viewModel.saveReleasesUrl(url)
                             currentScreen = Screen.Main
-                            viewModel.fetchLatestRelease()
                         },
                         onBack = { currentScreen = Screen.Main },
                     )

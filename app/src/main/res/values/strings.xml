@@ -50,4 +50,7 @@
     <string name="error_install_apk">Failed to install APK: %1$s</string>
     <string name="error_open_file">Failed to open file</string>
     <string name="error_processing">An error occurred during processing: %1$s</string>
+    <string name="error_untrusted_apk">Choose a signed Galaxy Shutter Mute release APK.</string>
+    <string name="error_install_verification">The installed Galaxy Shutter Mute version could not be verified.</string>
+    <string name="authorize_in_main_app">Open Galaxy Shutter Mute to allow its Shizuku access.</string>
 </resources>
