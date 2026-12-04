@@ -22,7 +22,7 @@ import androidx.compose.ui.res.stringResource
 internal fun LicenseDocumentsButton() {
     val context = LocalContext.current
     val entries = listOf(
-        context.getString(R.string.license_project_title) to "ui-licenses/project.txt",
+        stringResource(R.string.license_project_title) to "ui-licenses/project.txt",
             "Shizuku API" to "ui-licenses/shizuku.txt",
     )
     var shown by remember { mutableStateOf(false) }
@@ -43,9 +43,10 @@ internal fun LicenseDocumentsButton() {
                     }
                 }
             } else {
-                val text = remember(entry) {
+                val unavailable = stringResource(R.string.license_cannot_read)
+                val text = remember(entry, unavailable) {
                     runCatching { context.assets.open(entry.second).bufferedReader().use { it.readText() } }
-                        .getOrElse { context.getString(R.string.license_cannot_read) }
+                        .getOrElse { unavailable }
                 }
                 SelectionContainer {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
