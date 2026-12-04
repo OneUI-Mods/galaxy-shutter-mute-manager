@@ -12,8 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import net.ryuya.dev.galaxyshutter.mute.manager.R
@@ -64,22 +62,12 @@ fun SettingsScreen(
             Card(
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.github_releases_url),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        modifier = Modifier.semantics { heading() }
-                    )
-                    Text(
-                        text = stringResource(R.string.github_releases_url_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                     OutlinedTextField(
                         value = urlInput,
                         onValueChange = { urlInput = it },
@@ -88,9 +76,9 @@ fun SettingsScreen(
                         shape = RoundedCornerShape(12.dp),
                         singleLine = true,
                         isError = isInvalid,
-                        supportingText = if (isInvalid) {
-                            { Text(stringResource(R.string.invalid_url)) }
-                        } else null
+                        supportingText = {
+                            Text(stringResource(if (isInvalid) R.string.invalid_url else R.string.github_releases_url_desc))
+                        }
                     )
                 }
             }
