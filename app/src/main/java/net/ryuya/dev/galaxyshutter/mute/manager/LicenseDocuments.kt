@@ -23,6 +23,7 @@ internal fun LicenseDocumentsButton() {
     val context = LocalContext.current
     val entries = listOf(
         stringResource(R.string.license_project_title) to "ui-licenses/project.txt",
+        "AndroidX, Compose, Retrofit, OkHttp, Gson, Coil — Apache 2.0" to "ui-licenses/apache.txt",
             "Shizuku API" to "ui-licenses/shizuku.txt",
     )
     var shown by remember { mutableStateOf(false) }
