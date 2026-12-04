@@ -7,31 +7,31 @@
     <string name="action_refresh">更新</string>
 
     <string name="shizuku_ready">Shizuku 接続済み</string>
-    <string name="shizuku_checking">Shizuku を確認中...</string>
-    <string name="shizuku_permission_required">Shizuku の権限がありません</string>
+    <string name="shizuku_checking">Shizuku を確認中…</string>
+    <string name="shizuku_permission_required">Shizuku の権限が必要です</string>
     <string name="shizuku_denied">Shizuku の権限が拒否されています</string>
     <string name="shizuku_not_running">Shizuku が起動していません</string>
-    <string name="shizuku_grant_permission">権限を許可</string>
+    <string name="shizuku_grant_permission">許可</string>
 
     <string name="install_status">インストール状況</string>
     <string name="installed_version">インストール済み</string>
-    <string name="latest_version">最新バージョン</string>
+    <string name="latest_version">最新版</string>
     <string name="not_installed">未インストール</string>
-    <string name="fetching">取得中...</string>
+    <string name="fetching">確認中…</string>
 
-    <string name="downloading">ダウンロード中 %1$d%%</string>
-    <string name="installing">インストール中...</string>
-    <string name="granting_permission">権限を付与中...</string>
+    <string name="downloading">ダウンロード中… %1$d%%</string>
+    <string name="installing">インストール中…</string>
+    <string name="granting_permission">権限を付与中…</string>
 
     <string name="release_notes">リリースノート (%1$s)</string>
 
-    <string name="install_processing">処理中...</string>
-    <string name="install_up_to_date">最新版がインストール済み</string>
+    <string name="install_processing">処理中…</string>
+    <string name="install_up_to_date">最新版です</string>
     <string name="install_update">アップデート</string>
     <string name="install_app">Galaxy Shutter Mute をインストール</string>
-    
-    <string name="grant_permission_only">権限のみを再付与する</string>
-    <string name="install_from_file">ファイルから選択してインストール</string>
+
+    <string name="grant_permission_only">権限のみ付与</string>
+    <string name="install_from_file">APK ファイルからインストール</string>
     <string name="open_galaxy_shutter_mute">Galaxy Shutter Mute を開く</string>
     <string name="error_open_app">アプリが見つかりません</string>
 
@@ -39,18 +39,18 @@
     <string name="settings_title">設定</string>
     <string name="action_back">戻る</string>
     <string name="github_releases_url">GitHub Releases URL</string>
-    <string name="github_releases_url_desc">Galaxy Shutter Mute の APK を取得する GitHub Releases API の URL を設定します。\n\nデフォルト: GitHubの公式リポジトリの URL</string>
-    <string name="invalid_url">有効な https:// で始まる URL を入力してください</string>
+    <string name="github_releases_url_desc">Galaxy Shutter Mute の APK を取得する GitHub Releases API の URL です。初期値は公式リポジトリです。</string>
+    <string name="invalid_url">https:// で始まる URL を入力してください</string>
     <string name="action_save">保存</string>
 
     <!-- ViewModel Errors -->
-    <string name="error_fetch_release">リリース情報の取得に失敗しました:\n%1$s</string>
-    <string name="error_download_apk">APK のダウンロードに失敗しました</string>
-    <string name="error_grant_permission">権限付与に失敗しました: %1$s</string>
-    <string name="error_install_apk">インストールに失敗しました: %1$s</string>
+    <string name="error_fetch_release">リリース情報を取得できませんでした:\n%1$s</string>
+    <string name="error_download_apk">APK をダウンロードできませんでした</string>
+    <string name="error_grant_permission">権限を付与できませんでした: %1$s</string>
+    <string name="error_install_apk">インストールできませんでした: %1$s</string>
     <string name="error_open_file">ファイルを開けませんでした</string>
     <string name="error_processing">処理中にエラーが発生しました: %1$s</string>
-    <string name="error_untrusted_apk">署名済みのGalaxy Shutter Muteの配布APKを選択してください。</string>
-    <string name="error_install_verification">インストール後のGalaxy Shutter Muteのバージョンを確認できませんでした。</string>
-    <string name="authorize_in_main_app">Galaxy Shutter Muteを開いて、Shizukuのアクセスを許可してください。</string>
+    <string name="error_untrusted_apk">署名済みの Galaxy Shutter Mute 配布 APK を選択してください。</string>
+    <string name="error_install_verification">インストールした Galaxy Shutter Mute のバージョンを確認できませんでした。</string>
+    <string name="authorize_in_main_app">Galaxy Shutter Mute を開いて、Shizuku のアクセスを許可してください。</string>
 </resources>

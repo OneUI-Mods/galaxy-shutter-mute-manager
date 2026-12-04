@@ -7,31 +7,31 @@
     <string name="action_refresh">Refresh</string>
 
     <string name="shizuku_ready">Shizuku is ready</string>
-    <string name="shizuku_checking">Checking Shizuku...</string>
+    <string name="shizuku_checking">Checking Shizuku…</string>
     <string name="shizuku_permission_required">Shizuku permission required</string>
     <string name="shizuku_denied">Shizuku permission denied</string>
-    <string name="shizuku_not_running">Shizuku is not running</string>
-    <string name="shizuku_grant_permission">Grant Permission</string>
+    <string name="shizuku_not_running">Shizuku isn\'t running</string>
+    <string name="shizuku_grant_permission">Allow</string>
 
-    <string name="install_status">Installation Status</string>
+    <string name="install_status">Installation</string>
     <string name="installed_version">Installed</string>
-    <string name="latest_version">Latest Version</string>
+    <string name="latest_version">Latest</string>
     <string name="not_installed">Not installed</string>
-    <string name="fetching">Fetching...</string>
+    <string name="fetching">Checking…</string>
 
-    <string name="downloading">Downloading %1$d%%</string>
-    <string name="installing">Installing...</string>
-    <string name="granting_permission">Granting permission...</string>
+    <string name="downloading">Downloading… %1$d%%</string>
+    <string name="installing">Installing…</string>
+    <string name="granting_permission">Granting permission…</string>
 
-    <string name="release_notes">Release Notes (%1$s)</string>
+    <string name="release_notes">Release notes (%1$s)</string>
 
-    <string name="install_processing">Processing...</string>
-    <string name="install_up_to_date">Latest version is already installed</string>
+    <string name="install_processing">Working…</string>
+    <string name="install_up_to_date">Up to date</string>
     <string name="install_update">Update</string>
     <string name="install_app">Install Galaxy Shutter Mute</string>
-    
-    <string name="grant_permission_only">Grant Permission Only</string>
-    <string name="install_from_file">Install from Local File</string>
+
+    <string name="grant_permission_only">Grant permission only</string>
+    <string name="install_from_file">Install from APK file</string>
     <string name="open_galaxy_shutter_mute">Open Galaxy Shutter Mute</string>
     <string name="error_open_app">App not found</string>
 
@@ -39,18 +39,18 @@
     <string name="settings_title">Settings</string>
     <string name="action_back">Back</string>
     <string name="github_releases_url">GitHub Releases URL</string>
-    <string name="github_releases_url_desc">Set the URL of the GitHub Releases API to fetch the Galaxy Shutter Mute APK.\n\nDefault: Official GitHub repository URL</string>
-    <string name="invalid_url">Please enter a valid URL starting with https://</string>
+    <string name="github_releases_url_desc">GitHub Releases API URL used to download the Galaxy Shutter Mute APK. The default is the official repository.</string>
+    <string name="invalid_url">Enter a URL that starts with https://</string>
     <string name="action_save">Save</string>
 
     <!-- ViewModel Errors -->
-    <string name="error_fetch_release">Failed to fetch release info:\n%1$s</string>
-    <string name="error_download_apk">Failed to download APK</string>
-    <string name="error_grant_permission">Failed to grant permission: %1$s</string>
-    <string name="error_install_apk">Failed to install APK: %1$s</string>
-    <string name="error_open_file">Failed to open file</string>
-    <string name="error_processing">An error occurred during processing: %1$s</string>
+    <string name="error_fetch_release">Couldn\'t get release info:\n%1$s</string>
+    <string name="error_download_apk">Couldn\'t download the APK</string>
+    <string name="error_grant_permission">Couldn\'t grant permission: %1$s</string>
+    <string name="error_install_apk">Couldn\'t install the APK: %1$s</string>
+    <string name="error_open_file">Couldn\'t open the file</string>
+    <string name="error_processing">Something went wrong: %1$s</string>
     <string name="error_untrusted_apk">Choose a signed Galaxy Shutter Mute release APK.</string>
-    <string name="error_install_verification">The installed Galaxy Shutter Mute version could not be verified.</string>
+    <string name="error_install_verification">Couldn\'t verify the installed Galaxy Shutter Mute version.</string>
     <string name="authorize_in_main_app">Open Galaxy Shutter Mute to allow its Shizuku access.</string>
 </resources>

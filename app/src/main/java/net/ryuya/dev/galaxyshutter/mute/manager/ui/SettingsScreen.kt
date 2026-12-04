@@ -1,13 +1,14 @@
 package net.ryuya.dev.galaxyshutter.mute.manager.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -27,6 +28,7 @@ fun SettingsScreen(
 ) {
     var urlInput by remember(currentUrl) { mutableStateOf(currentUrl) }
     val hasChanged = urlInput != currentUrl
+    val isInvalid = urlInput.isBlank() || !urlInput.startsWith("https://")
 
     Scaffold(
         topBar = {
@@ -48,18 +50,18 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp),
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding() + 16.dp))
-
             Card(
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
@@ -68,7 +70,7 @@ fun SettingsScreen(
                     )
                     Text(
                         text = stringResource(R.string.github_releases_url_desc),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
@@ -78,34 +80,26 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         singleLine = true,
-                        isError = urlInput.isBlank() || !urlInput.startsWith("https://")
+                        isError = isInvalid,
+                        supportingText = if (isInvalid) {
+                            { Text(stringResource(R.string.invalid_url)) }
+                        } else null
                     )
-                    if (urlInput.isBlank() || !urlInput.startsWith("https://")) {
-                        Text(
-                            text = stringResource(R.string.invalid_url),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
                 }
             }
-
-            Spacer(modifier = Modifier.weight(1f))
 
             Button(
                 onClick = { onSave(urlInput) },
                 enabled = hasChanged && urlInput.startsWith("https://"),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .heightIn(min = 56.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.action_save), style = MaterialTheme.typography.labelLarge)
             }
-            
-            Spacer(modifier = Modifier.height(innerPadding.calculateBottomPadding() + 16.dp))
         }
     }
 }
