@@ -63,6 +63,7 @@
                 android:resource="@xml/file_provider_paths" />
         </provider>
 
+        <activity android:name=".LicenseDocumentsActivity" android:exported="false" />
     </application>
 
 </manifest>
