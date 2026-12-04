@@ -98,8 +98,7 @@ class LicenseDocumentsActivity : ComponentActivity() {
                         Section(stringResource(R.string.license_libraries_section), documents.withIndex().filterNot { it.value.project }) { selected = it }
                     }
                 } else {
-                    val body = remember(original) { original?.lineSequence()?.joinToString("
-") { it.trimStart() } }
+                    val body = remember(original) { original?.lineSequence()?.joinToString("\n") { it.trimStart() } }
                     key(selected) {
                         Column(
                             Modifier.widthIn(max = 656.dp).fillMaxWidth().verticalScroll(rememberScrollState())
