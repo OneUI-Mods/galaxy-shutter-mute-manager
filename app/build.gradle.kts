@@ -14,8 +14,8 @@ android {
         applicationId = "net.ryuya.dev.galaxyshutter.mute.manager"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "1.2.6"
+        versionCode = 10
+        versionName = "1.2.7"
     }
 
     buildTypes {

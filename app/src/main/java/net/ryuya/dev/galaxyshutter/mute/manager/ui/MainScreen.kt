@@ -17,13 +17,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import net.ryuya.dev.galaxyshutter.mute.manager.R
 import net.ryuya.dev.galaxyshutter.mute.manager.data.model.GitHubRelease
 
 private val ActionHeight = 56.dp
 private val ActionShape = RoundedCornerShape(16.dp)
+private val ReleaseNotesHeading = Regex("^#{1,6}\\s+(.+)$")
+private val ReleaseNotesBullet = Regex("^(\\s*)[-*] (.+)$")
 
 /**
  * Manager アプリのメイン画面
@@ -383,8 +388,32 @@ private fun ReleaseNotesCard(body: String, tagName: String) {
                 text = stringResource(R.string.release_notes, tagName),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             )
+            val notes = remember(body) {
+                buildAnnotatedString {
+                    var previousWasHeading = false
+                    body.trim().lineSequence().forEach { line ->
+                        val heading = ReleaseNotesHeading.matchEntire(line)
+                        val bullet = ReleaseNotesBullet.matchEntire(line)
+                        if (line.isNotBlank() || !previousWasHeading) {
+                            if (length > 0) append('\n')
+                            when {
+                                heading != null -> withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
+                                    append(heading.groupValues[1])
+                                }
+                                bullet != null -> {
+                                    append(bullet.groupValues[1])
+                                    append("• ")
+                                    append(bullet.groupValues[2])
+                                }
+                                else -> append(line)
+                            }
+                        }
+                        previousWasHeading = heading != null || (previousWasHeading && line.isBlank())
+                    }
+                }
+            }
             Text(
-                text = body,
+                text = notes,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
