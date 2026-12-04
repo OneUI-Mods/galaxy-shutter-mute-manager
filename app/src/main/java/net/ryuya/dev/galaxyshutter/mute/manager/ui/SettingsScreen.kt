@@ -107,6 +107,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.action_save), style = MaterialTheme.typography.labelLarge)
             }
+            net.ryuya.dev.galaxyshutter.mute.manager.LicenseDocumentsButton()
         }
     }
 }
