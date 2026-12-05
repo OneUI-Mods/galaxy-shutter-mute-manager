@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -76,10 +77,12 @@ class LicenseDocumentsActivity : ComponentActivity() {
                 },
                 actions = {
                     if (current != null && original != null) {
-                        TextButton(onClick = {
+                        IconButton(onClick = {
                             getSystemService(ClipboardManager::class.java)
                                 ?.setPrimaryClip(ClipData.newPlainText(current.title, original))
-                        }) { Text(stringResource(R.string.license_copy_action)) }
+                        }) {
+                            Icon(Icons.Outlined.ContentCopy, contentDescription = stringResource(R.string.license_copy_action))
+                        }
                     }
                 },
             )
@@ -104,6 +107,11 @@ class LicenseDocumentsActivity : ComponentActivity() {
                             Modifier.widthIn(max = 656.dp).fillMaxWidth().verticalScroll(rememberScrollState())
                                 .padding(start = 24.dp, top = 12.dp, end = 24.dp, bottom = 32.dp),
                         ) {
+                            Text(
+                                current.title,
+                                Modifier.padding(bottom = 12.dp).semantics { heading() },
+                                style = MaterialTheme.typography.titleLarge,
+                            )
                             if (body == null) {
                                 Text(stringResource(R.string.license_cannot_read), style = MaterialTheme.typography.bodyLarge)
                             } else {
