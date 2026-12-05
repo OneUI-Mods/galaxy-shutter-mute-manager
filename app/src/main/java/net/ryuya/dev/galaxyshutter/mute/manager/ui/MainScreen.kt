@@ -32,10 +32,11 @@ private val ReleaseNotesHeading = Regex("^#{1,6}\\s+(.+)$")
 private val ReleaseNotesBullet = Regex("^(\\s*)[-*] (.+)$")
 
 internal fun releaseNotesForLocale(body: String, language: String): String {
-    val sections = Regex("(?m)^##\\s*(日本語|English)\\s*$").findAll(body).toList()
+    val sections = Regex("(?m)^##\\s*(日本語|English|変更点|Changes)\\s*$").findAll(body).toList()
     if (sections.isEmpty()) return body.trim()
-    val preferred = if (language == "ja") "日本語" else "English"
-    val selected = sections.firstOrNull { it.groupValues[1] == preferred } ?: sections.first()
+    val preferred = if (language == "ja") setOf("日本語", "変更点")
+        else setOf("English", "Changes")
+    val selected = sections.firstOrNull { it.groupValues[1] in preferred } ?: sections.first()
     val end = sections.firstOrNull { it.range.first > selected.range.first }?.range?.first ?: body.length
     return body.substring(selected.range.last + 1, end).trim()
 }
