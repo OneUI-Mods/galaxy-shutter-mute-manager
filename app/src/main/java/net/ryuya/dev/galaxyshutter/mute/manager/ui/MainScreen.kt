@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -29,6 +30,15 @@ private val ActionHeight = 56.dp
 private val ActionShape = RoundedCornerShape(16.dp)
 private val ReleaseNotesHeading = Regex("^#{1,6}\\s+(.+)$")
 private val ReleaseNotesBullet = Regex("^(\\s*)[-*] (.+)$")
+
+internal fun releaseNotesForLocale(body: String, language: String): String {
+    val sections = Regex("(?m)^##\\s*(日本語|English)\\s*$").findAll(body).toList()
+    if (sections.isEmpty()) return body.trim()
+    val preferred = if (language == "ja") "日本語" else "English"
+    val selected = sections.firstOrNull { it.groupValues[1] == preferred } ?: sections.first()
+    val end = sections.firstOrNull { it.range.first > selected.range.first }?.range?.first ?: body.length
+    return body.substring(selected.range.last + 1, end).trim()
+}
 
 /**
  * Manager アプリのメイン画面
@@ -197,7 +207,9 @@ fun MainScreen(
             uiState.latestRelease?.let { release ->
                 val body = release.body
                 if (!body.isNullOrEmpty()) {
-                    ReleaseNotesCard(body = body, tagName = release.tagName)
+                    val language = LocalConfiguration.current.locales[0]?.language ?: "en"
+                    val localized = remember(body, language) { releaseNotesForLocale(body, language) }
+                    ReleaseNotesCard(body = localized, tagName = release.tagName)
                 }
             }
         }
