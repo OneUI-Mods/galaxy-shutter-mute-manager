@@ -14,17 +14,35 @@ android {
         applicationId = "net.ryuya.dev.galaxyshutter.mute.manager"
         minSdk = 26
         targetSdk = 37
-        versionCode = 15
-        versionName = "1.2.12"
+        versionCode = 16
+        versionName = "1.2.13"
+
+        ndk {
+            // 64bit arm64-v8a 端末向けのため不要 ABI の .so を除外する
+            abiFilters += "arm64-v8a"
+        }
+    }
+
+    androidResources {
+        // 対応ロケール（英語・日本語）のみを APK に収録する
+        localeFilters += listOf("en", "ja")
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     buildTypes {
         release {
+            isDebuggable = false
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            vcsInfo { include = false }
         }
     }
 
@@ -35,6 +53,24 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    packaging {
+        resources {
+            // 実行時に不要なメタファイルのみ除外（Coroutines の META-INF/services/kotlinx.* と assets/ は保持）
+            excludes +=
+                listOf(
+                    "DebugProbesKt.bin",
+                    "kotlin/**",
+                    "META-INF/*.version",
+                    "META-INF/androidx/**",
+                    "META-INF/LICENSE*",
+                    "META-INF/NOTICE*",
+                    "META-INF/*.kotlin_module",
+                    "META-INF/AL2.0",
+                    "META-INF/LGPL2.1",
+                )
+        }
     }
 }
 
