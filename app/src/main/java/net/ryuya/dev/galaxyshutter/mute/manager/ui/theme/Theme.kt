@@ -1,6 +1,7 @@
 package net.ryuya.dev.galaxyshutter.mute.manager.ui.theme
 
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -8,8 +9,11 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
 
 private val LightColorScheme = lightColorScheme(
     primary = Color(0xFF2463EB),
@@ -81,7 +85,7 @@ private val DarkColorScheme = darkColorScheme(
 @Composable
 fun ManagerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = rememberMaterialYouEnabled(),
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -91,6 +95,17 @@ fun ManagerTheme(
         }
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
+    }
+
+    val window = LocalActivity.current?.window
+    SideEffect {
+        if (window != null) {
+            val light = colorScheme.surface.luminance() > 0.5f
+            WindowCompat.getInsetsController(window, window.decorView).apply {
+                isAppearanceLightStatusBars = light
+                isAppearanceLightNavigationBars = light
+            }
+        }
     }
 
     MaterialTheme(

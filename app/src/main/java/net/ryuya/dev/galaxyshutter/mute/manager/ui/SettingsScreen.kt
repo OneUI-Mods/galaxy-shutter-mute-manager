@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import net.ryuya.dev.galaxyshutter.mute.manager.R
+import net.ryuya.dev.galaxyshutter.mute.manager.ui.theme.MaterialYouCard
 
 /**
  * GitHub Releases URL を設定する画面
@@ -95,6 +96,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.action_save), style = MaterialTheme.typography.labelLarge)
             }
+            MaterialYouCard()
             net.ryuya.dev.galaxyshutter.mute.manager.LicenseDocumentsButton()
         }
     }
