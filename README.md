@@ -1,37 +1,49 @@
 # Galaxy Shutter Mute Manager
 
 <img src="design/launcher.svg" width="96" alt="App icon">
+
 [日本語](README.md) · [English](README.en.md)
 
-[Galaxy Shutter Mute](https://github.com/OneUI-Mods/galaxy-shutter-mute)の導入・更新と、必要な権限の付与を行うアプリです。
+Galaxy Shutter Mute Manager は、Shizuku を使って [Galaxy Shutter Mute](https://github.com/OneUI-Mods/galaxy-shutter-mute) 本体の導入・更新・権限付与を支援します。
+
+## Manager の入手と更新
+
+最新版は **v1.2.15** です。[OneUI Mods Manager](https://github.com/OneUI-Mods/OneUIModsManager) からインストール・更新できます。[GitHub Releases](https://github.com/OneUI-Mods/galaxy-shutter-mute-manager/releases) から APK をダウンロードしてインストール・更新することもできます。
 
 ## 必要なもの
 
-- 対応するSamsung Galaxy端末。
-- 起動済みの[Shizuku](https://shizuku.rikka.app/)と、Managerへのアクセス許可。
-- 配布APKを取得するためのインターネット接続。
+- Android 8 以降の Samsung Galaxy 端末（`arm64-v8a` 専用、`minSdk 26`、`targetSdk 37`）。
+- 起動済みの [Shizuku](https://shizuku.rikka.app/) と、Manager が Shizuku にアクセスするための許可。
+- リリース情報の取得や APK のダウンロードに使うインターネット接続。
 
-ManagerのインストールにはAndroid 8以降が必要です。本体のシャッター音設定が利用できるかどうかは端末・カメラのバージョンにも依存します。従来の確認範囲はAndroid 16 / One UI 8.5までで、Android 17の動作確認をこの更新で追加したものではありません。
+## Galaxy Shutter Mute 本体の導入と更新
 
-## 使い方
+1. Shizuku を起動し、Galaxy Shutter Mute Manager を開いて、Manager に Shizuku へのアクセスを許可します。
+2. **Galaxy Shutter Mute をインストール** または **アップデート** をタップします。端末に保存した APK を使う場合は、**APK ファイルからインストール** をタップしてファイルを選びます。
+3. 導入後に **Galaxy Shutter Mute を開く** をタップします。**本体が 1.2 以降の場合は、本体側でも Shizuku へのアクセスを許可してください。**
 
-1. [Releases](https://github.com/OneUI-Mods/galaxy-shutter-mute-manager/releases)からManagerのrelease APKをインストールします。
-2. Shizukuを起動してManagerの認証を許可します。
-3. Managerを開き、「インストール」または「アップデート」を押します。
-4. 導入後にGalaxy Shutter Muteを開きます。本体1.2以降では、そこで本体のShizukuアクセスを許可してください。
+### APK の配布元と署名検証
 
-安定版とプレリリースのうち、APKのある最新公開版を表示します。設定画面から配布先を変更することもできます。標準の配布先はOneUI Modsです。APKのファイル指定も利用でき、配布署名を確認してからインストールします。
+- Manager は、下書きを除き、APK が添付された最新の公開リリースを表示します。
+- 標準の配布元は [OneUI Mods](https://github.com/OneUI-Mods) です。変更するには、**設定** の **GitHub Releases URL** に配布元の GitHub Releases API URL を入力し、**保存** をタップします。
+- ダウンロードした APK も端末から選んだ APK も、インストール前に Manager がパッケージ名と配布署名を検証します。
 
-## 制限
+## デザインとライセンス
 
-Manager自身がカメラのシャッター音を切り替えるわけではありません。本体のインストールと権限設定を支援します。Shizukuが停止している場合は、起動し直してから操作してください。
+- **Material You（Dynamic Color）** は、Material 3 で統一した画面の配色を壁紙の色に合わせます。対応端末（Android 12 以降）では **設定** で切り替えられます。オフの場合や非対応端末では標準のブルーテーマを使用します。
+- **設定** の **オープンソースライセンス** から、Manager 本体と利用ライブラリのライセンスをまとめたフルスクリーン画面を開けます。一覧の検索、ライセンス本文の閲覧・コピーができ、大きな文字サイズにも対応しています。
 
-## 開発者向け・ライセンス
+## 注意事項
 
-ビルド、内部構造、検証方法は[開発者向けガイド](docs/development.md)に分けています。不具合報告は[Issues](https://github.com/OneUI-Mods/galaxy-shutter-mute-manager/issues)へ、端末・OS・対象アプリの版と再現手順を添えてください。
+- Manager 自体はカメラのシャッター音を直接切り替えません。本体でシャッター音を設定できるかどうかは、端末とカメラアプリのバージョンに依存します。
+- 実機での動作確認は Android 16 / One UI 8.5 までです。Android 17 での動作は未確認です。
+- Shizuku が停止している場合は、Shizuku を再起動してから操作してください。
+- Galaxy Shutter Mute Manager は Samsung の公式アプリではありません。
 
-本体のライセンスは[LICENSE](LICENSE)、依存ライブラリの表記はアプリ内または同梱の第三者ライセンスを参照してください。Samsungの公式アプリではありません。
+## 不具合報告と開発情報
 
-[OneUI Modsのアプリ一覧](https://github.com/OneUI-Mods)
+不具合は [Issues](https://github.com/OneUI-Mods/galaxy-shutter-mute-manager/issues) に、端末名、OS・Manager・Galaxy Shutter Mute 本体のバージョン、再現手順を添えて報告してください。
 
-[Build environment / ビルド環境](docs/build-environment.md)
+リリース APK は、R8 によるコード縮小とリソース縮小に加え、対応 ABI を `arm64-v8a`、言語リソースを英語・日本語に限定して軽量化しています。
+
+[開発者向けガイド（日本語）](docs/development.md) · [ビルド環境](docs/build-environment.md) · [LICENSE](LICENSE)
