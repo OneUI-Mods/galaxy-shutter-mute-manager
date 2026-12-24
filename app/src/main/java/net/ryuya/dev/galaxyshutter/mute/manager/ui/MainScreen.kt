@@ -79,22 +79,7 @@ fun MainScreen(
         }
     ) { innerPadding ->
         val isInstalled = uiState.installedVersion != null
-        val latestVersion = uiState.latestRelease?.tagName?.removePrefix("v")
-        val isUpToDate = isInstalled && latestVersion != null && run {
-            val v1Parts = uiState.installedVersion!!.split(".").map { it.toIntOrNull() ?: 0 }
-            val v2Parts = latestVersion.split(".").map { it.toIntOrNull() ?: 0 }
-            val maxLen = maxOf(v1Parts.size, v2Parts.size)
-            var result = 0
-            for (i in 0 until maxLen) {
-                val p1 = v1Parts.getOrElse(i) { 0 }
-                val p2 = v2Parts.getOrElse(i) { 0 }
-                if (p1 != p2) {
-                    result = p1.compareTo(p2)
-                    break
-                }
-            }
-            result >= 0
-        }
+        val isUpToDate = isVersionUpToDate(uiState.installedVersion, uiState.latestRelease?.tagName)
         val isActionInProgress = uiState.installState !is InstallState.Idle &&
                 uiState.installState !is InstallState.Done
         val isShizukuReady = uiState.shizukuState is ShizukuState.Ready
