@@ -8,7 +8,7 @@ Galaxy Shutter Mute Manager uses Shizuku to help you install and update [Galaxy 
 
 ## Get or update the Manager
 
-The latest version is **v1.2.16**. You can install or update the Manager through [OneUI Mods Manager](https://github.com/OneUI-Mods/OneUIModsManager) or by downloading and installing the APK from [GitHub Releases](https://github.com/OneUI-Mods/galaxy-shutter-mute-manager/releases).
+The latest version is **v1.2.17**. You can install or update the Manager through [OneUI Mods Manager](https://github.com/OneUI-Mods/OneUIModsManager) or by downloading and installing the APK from [GitHub Releases](https://github.com/OneUI-Mods/galaxy-shutter-mute-manager/releases).
 
 ## Requirements
 
