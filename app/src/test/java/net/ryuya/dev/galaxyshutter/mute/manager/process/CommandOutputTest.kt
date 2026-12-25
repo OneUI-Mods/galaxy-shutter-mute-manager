@@ -1,7 +1,11 @@
 package net.ryuya.dev.galaxyshutter.mute.manager.process
 
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
 import org.junit.Test
@@ -93,5 +97,52 @@ class CommandOutputTest {
             Thread.interrupted()
         }
         assertTrue(process.waitFor(2, java.util.concurrent.TimeUnit.SECONDS))
+    }
+
+    private class TestProcess(private val blockClose: Boolean) : Process() {
+        val destroyed = AtomicInteger()
+        val closeStarted = CountDownLatch(1)
+        private val released = CountDownLatch(if (blockClose) 1 else 0)
+        private val inputPipe = object : ByteArrayOutputStream() {
+            override fun close() {
+                closeStarted.countDown()
+                released.await(5, TimeUnit.SECONDS)
+            }
+        }
+
+        override fun getOutputStream() = inputPipe
+        override fun getInputStream() = ByteArrayInputStream("ok".toByteArray())
+        override fun getErrorStream() = ByteArrayInputStream(byteArrayOf())
+        override fun exitValue(): Int = error("Unexpected exitValue")
+        override fun waitFor(): Int {
+            released.await()
+            return 0
+        }
+
+        override fun destroy() {
+            destroyed.incrementAndGet()
+            released.countDown()
+        }
+    }
+
+    @Test(timeout = 3000)
+    fun deadlineIncludesClosingStandardInputWithoutPayload() {
+        val process = TestProcess(blockClose = true)
+        val error = assertThrows(IOException::class.java) {
+            CommandOutput.collect(process, 300, 1024)
+        }
+        assertTrue(error.cause is TimeoutException)
+        assertEquals(0L, process.closeStarted.count)
+        assertEquals(1, process.destroyed.get())
+    }
+
+    @Test
+    fun normalExitNeverDestroysTheProcess() {
+        val process = TestProcess(blockClose = false)
+        val result = CommandOutput.collect(process, 3000, 1024, separateError = true)
+        assertEquals(0, result.code)
+        assertEquals("ok", result.text)
+        assertEquals(0L, process.closeStarted.count)
+        assertEquals(0, process.destroyed.get())
     }
 }

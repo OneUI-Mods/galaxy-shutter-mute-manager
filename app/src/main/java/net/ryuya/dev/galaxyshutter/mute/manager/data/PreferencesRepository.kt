@@ -2,28 +2,27 @@ package net.ryuya.dev.galaxyshutter.mute.manager.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
-/** DataStore のプロパティ委譲（スレッドセーフなシングルトン）*/
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "manager_settings")
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "manager_settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
-/**
- * アプリ設定を DataStore で永続化するリポジトリ
- *
- * 保存する設定:
- * - GitHub Releases API の URL（カスタム可能）
- */
-class PreferencesRepository(private val context: Context) {
+internal class PreferencesRepository(private val store: DataStore<Preferences>) {
+    constructor(context: Context) : this(context.dataStore)
 
     companion object {
-        /** GitHub Releases API URL の設定キー */
         private val GITHUB_RELEASES_URL_KEY = stringPreferencesKey("github_releases_url")
-
         private const val OLD_DEFAULT_RELEASES_URL =
             "https://api.github.com/repos/ryuya0124/galaxy-shutter-mute/releases/latest"
 
@@ -31,19 +30,15 @@ class PreferencesRepository(private val context: Context) {
             "https://api.github.com/repos/OneUI-Mods/galaxy-shutter-mute/releases"
     }
 
-    /** 現在設定されている GitHub Releases URL の Flow */
-    val releasesUrl: Flow<String> = context.dataStore.data.map { preferences ->
+    private fun source(preferences: Preferences): String =
         preferences[GITHUB_RELEASES_URL_KEY]?.takeUnless { it == OLD_DEFAULT_RELEASES_URL }
             ?: DEFAULT_RELEASES_URL
+
+    val releasesUrl: Flow<String> = store.data.map(::source).catch { error ->
+        if (error is IOException) emit(DEFAULT_RELEASES_URL) else throw error
     }
 
-    /**
-     * GitHub Releases URL を保存する
-     * @param url 新しい GitHub Releases API URL
-     */
-    suspend fun saveReleasesUrl(url: String) {
-        context.dataStore.edit { preferences ->
-            preferences[GITHUB_RELEASES_URL_KEY] = url
-        }
-    }
+    /** 保存が確定した設定から、読み込み時と同じ規則で配布元を返す。 */
+    suspend fun saveReleasesUrl(url: String): String =
+        source(store.edit { it[GITHUB_RELEASES_URL_KEY] = url })
 }

@@ -1,76 +1,45 @@
 package net.ryuya.dev.galaxyshutter.mute.manager.shizuku
 
 import android.content.pm.PackageManager
-import net.ryuya.dev.galaxyshutter.mute.manager.process.CommandOutput
 import rikka.shizuku.Shizuku
 
-/** Manager アプリ用 Shizuku ヘルパー インストール・権限付与操作を Shizuku のシェル権限で実行する */
-object ShizukuHelper {
+enum class ShizukuState {
+    Checking,
+    Ready,
+    NotRunning,
+    UnsupportedVersion,
+    PermissionRequired,
+    Denied,
+    PermanentlyDenied,
+}
 
-    private const val REQUEST_CODE_SHIZUKU = 2001
+internal object ShizukuHelper {
+    const val PACKAGE_NAME = "moe.shizuku.privileged.api"
+    const val REQUEST_CODE = 2001
 
-    private val permissionResultListener = Shizuku.OnRequestPermissionResultListener { _, _ ->
-        /* ViewModel で状態を再評価 */
-    }
-
-    fun addPermissionListener() {
-        Shizuku.addRequestPermissionResultListener(permissionResultListener)
-    }
-
-    fun removePermissionListener() {
-        Shizuku.removeRequestPermissionResultListener(permissionResultListener)
-    }
-
-    /** Shizuku サービスが動作中かを返す */
-    fun isShizukuAvailable(): Boolean =
+    /** 再リクエストできない場合は、Shizuku アプリの許可設定へ案内する。 */
+    fun state(denied: Boolean = false): ShizukuState =
         try {
-            Shizuku.pingBinder()
-        } catch (e: Exception) {
-            false
+            when {
+                !Shizuku.pingBinder() -> ShizukuState.NotRunning
+                Shizuku.isPreV11() -> ShizukuState.UnsupportedVersion
+                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED -> ShizukuState.Ready
+                Shizuku.shouldShowRequestPermissionRationale() -> ShizukuState.PermanentlyDenied
+                denied -> ShizukuState.Denied
+                else -> ShizukuState.PermissionRequired
+            }
+        } catch (_: Exception) {
+            ShizukuState.NotRunning
         }
 
-    /** 本アプリが Shizuku 権限を持っているかを返す */
-    fun hasShizukuPermission(): Boolean {
-        if (Shizuku.isPreV11()) return false
-        return Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-    }
-
-    /** Shizuku 権限をリクエストする */
-    fun requestShizukuPermission() {
-        if (!Shizuku.isPreV11() && !Shizuku.shouldShowRequestPermissionRationale()) {
-            Shizuku.requestPermission(REQUEST_CODE_SHIZUKU)
-        }
-    }
-
-    /**
-     * Shizuku 経由でシェルコマンドを実行する
-     *
-     * @return コマンドの標準出力文字列（失敗時は null）
-     */
-    fun runShellCommand(command: String): Pair<Int, String> {
+    fun requestShizukuPermission(): ShizukuState {
+        val current = state()
+        if (current != ShizukuState.PermissionRequired) return current
         return try {
-            val newProcessMethod =
-                Shizuku::class
-                    .java
-                    .getDeclaredMethod(
-                        "newProcess",
-                        Array<String>::class.java,
-                        Array<String>::class.java,
-                        String::class.java,
-                    )
-            newProcessMethod.isAccessible = true
-            val process =
-                newProcessMethod.invoke(
-                    null,
-                    arrayOf("sh", "-c", command),
-                    null,
-                    null,
-                ) as Process
-
-            val response = CommandOutput.collect(process, 20_000, 131_072, separateError = true)
-            Pair(response.code, response.text)
-        } catch (e: Exception) {
-            Pair(-1, e.message ?: "")
+            Shizuku.requestPermission(REQUEST_CODE)
+            current
+        } catch (_: Exception) {
+            ShizukuState.NotRunning
         }
     }
 }

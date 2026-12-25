@@ -9,11 +9,16 @@ import java.security.MessageDigest
 
 internal object ShutterMutePackage {
     const val NAME = "net.ryuya.dev.galaxyshutter.mute"
-    private const val CERT_SHA256 =
-        "5fcf43c524c48708405bd61f78300a91a4e10ca0ceebfe130c650c7d679f2da5"
+    private val certificateSha256 =
+        "5fcf43c524c48708405bd61f78300a91a4e10ca0ceebfe130c650c7d679f2da5".hexToByteArray()
 
-    data class Version(val name: String?, val code: Long, val targetSdk: Int) {
-        val needsLegacyPermission get() = targetSdk <= 22
+    data class Version(
+        val name: String?,
+        val code: Long,
+        val targetSdk: Int,
+        val declaresWriteSecureSettings: Boolean,
+    ) {
+        val needsLegacyPermission get() = targetSdk <= 22 && declaresWriteSecureSettings
     }
 
     @Suppress("DEPRECATION")
@@ -31,7 +36,7 @@ internal object ShutterMutePackage {
     @Suppress("DEPRECATION")
     fun installed(manager: PackageManager): Version? =
         try {
-            trustedVersion(manager.getPackageInfo(NAME, flags))
+            trustedVersion(manager.getPackageInfo(NAME, flags or PackageManager.GET_PERMISSIONS))
         } catch (_: PackageManager.NameNotFoundException) {
             null
         }
@@ -47,8 +52,13 @@ internal object ShutterMutePackage {
         } ?: return null
         val signer = signatures.singleOrNull() ?: return null
         val digest = MessageDigest.getInstance("SHA-256").digest(signer.toByteArray())
-        if (digest.joinToString("") { "%02x".format(it) } != CERT_SHA256) return null
-        return Version(info.versionName, PackageInfoCompat.getLongVersionCode(info), app.targetSdkVersion)
+        if (!digest.contentEquals(certificateSha256)) return null
+        return Version(
+            info.versionName,
+            PackageInfoCompat.getLongVersionCode(info),
+            app.targetSdkVersion,
+            info.requestedPermissions?.contains(android.Manifest.permission.WRITE_SECURE_SETTINGS) == true,
+        )
     }
 }
 

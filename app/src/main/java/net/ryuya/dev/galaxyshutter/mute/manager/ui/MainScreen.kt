@@ -1,9 +1,12 @@
 package net.ryuya.dev.galaxyshutter.mute.manager.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,17 +17,26 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import net.ryuya.dev.galaxyshutter.mute.manager.R
 import net.ryuya.dev.galaxyshutter.mute.manager.data.model.GitHubRelease
+import net.ryuya.dev.galaxyshutter.mute.manager.installer.ShutterMutePackage
+import net.ryuya.dev.galaxyshutter.mute.manager.shizuku.ShizukuHelper
+import net.ryuya.dev.galaxyshutter.mute.manager.shizuku.ShizukuState
 
 private val ActionHeight = 56.dp
 private val ActionShape = RoundedCornerShape(16.dp)
@@ -47,8 +59,9 @@ internal fun releaseNotesForLocale(body: String, language: String): String {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(
+internal fun MainScreen(
     uiState: ManagerUiState,
+    unlocked: Boolean,
     onInstall: () -> Unit,
     onInstallLocalApk: (android.net.Uri) -> Unit,
     onGrantPermissionOnly: () -> Unit,
@@ -56,6 +69,19 @@ fun MainScreen(
     onRequestShizukuPermission: () -> Unit,
     onNavigateToSettings: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    fun openApp(packageName: String, @StringRes error: Int) {
+        scope.launch {
+            context.launchExternal(error) {
+                val intent = withContext(Dispatchers.IO) {
+                    context.packageManager.getLaunchIntentForPackage(packageName)
+                } ?: throw ActivityNotFoundException()
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -71,7 +97,7 @@ fun MainScreen(
                     IconButton(onClick = onRefresh) {
                         Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_refresh))
                     }
-                    IconButton(onClick = onNavigateToSettings) {
+                    IconButton(onClick = onNavigateToSettings, enabled = unlocked && !uiState.isBusy) {
                         Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.action_settings))
                     }
                 }
@@ -79,10 +105,12 @@ fun MainScreen(
         }
     ) { innerPadding ->
         val isInstalled = uiState.installedVersion != null
-        val isUpToDate = isVersionUpToDate(uiState.installedVersion, uiState.latestRelease?.tagName)
-        val isActionInProgress = uiState.installState !is InstallState.Idle &&
-                uiState.installState !is InstallState.Done
-        val isShizukuReady = uiState.shizukuState is ShizukuState.Ready
+        val latestTag = uiState.latestRelease?.tagName
+        val isUpToDate = remember(uiState.installedVersion, latestTag) {
+            isVersionUpToDate(uiState.installedVersion, latestTag)
+        }
+        val isActionInProgress = uiState.isBusy
+        val isShizukuReady = uiState.shizukuState == ShizukuState.Ready
 
         Column(
             modifier = Modifier
@@ -98,8 +126,11 @@ fun MainScreen(
             // 1. 状態: Shizuku・バージョン・進捗・エラー
             ShizukuStatusBanner(
                 shizukuState = uiState.shizukuState,
-                onRequestPermission = onRequestShizukuPermission
+                onRequestPermission = onRequestShizukuPermission,
+                onOpenShizuku = { openApp(ShizukuHelper.PACKAGE_NAME, R.string.error_open_shizuku) },
             )
+
+            if (!unlocked) Text(stringResource(R.string.unlock_for_releases))
 
             InstallStatusCard(
                 installedVersion = uiState.installedVersion,
@@ -121,7 +152,7 @@ fun MainScreen(
             // 2. 主操作
             Button(
                 onClick = onInstall,
-                enabled = !isActionInProgress && uiState.latestRelease != null &&
+                enabled = !isActionInProgress && !uiState.isFetchingRelease && uiState.latestRelease != null &&
                         !isUpToDate && isShizukuReady,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -144,7 +175,7 @@ fun MainScreen(
             if (isInstalled) {
                 if (uiState.installedUsesLegacyPermission) {
                     SecondaryAction(
-                        icon = Icons.Rounded.VpnKey,
+                        icon = painterResource(R.drawable.ic_vpn_key),
                         label = stringResource(R.string.grant_permission_only),
                         enabled = !isActionInProgress && isShizukuReady,
                         onClick = onGrantPermissionOnly
@@ -157,20 +188,11 @@ fun MainScreen(
                     )
                 }
 
-                val context = LocalContext.current
                 SecondaryAction(
-                    icon = Icons.Rounded.OpenInNew,
+                    icon = painterResource(R.drawable.ic_open_in_new),
                     label = stringResource(R.string.open_galaxy_shutter_mute),
                     enabled = true,
-                    onClick = {
-                        val intent = context.packageManager.getLaunchIntentForPackage("net.ryuya.dev.galaxyshutter.mute")
-                        if (intent != null) {
-                            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                            context.startActivity(intent)
-                        } else {
-                            android.widget.Toast.makeText(context, R.string.error_open_app, android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                    }
+                    onClick = { openApp(ShutterMutePackage.NAME, R.string.error_open_app) },
                 )
             }
 
@@ -183,10 +205,14 @@ fun MainScreen(
             }
 
             SecondaryAction(
-                icon = Icons.Rounded.FolderOpen,
+                icon = painterResource(R.drawable.ic_folder_open),
                 label = stringResource(R.string.install_from_file),
                 enabled = !isActionInProgress && isShizukuReady,
-                onClick = { apkPickerLauncher.launch(arrayOf("application/vnd.android.package-archive")) }
+                onClick = {
+                    context.launchExternal(R.string.error_open_picker) {
+                        apkPickerLauncher.launch(arrayOf("application/vnd.android.package-archive"))
+                    }
+                }
             )
 
             // 3. 参考情報
@@ -202,9 +228,19 @@ fun MainScreen(
     }
 }
 
+private inline fun Context.launchExternal(@StringRes error: Int, launch: () -> Unit) {
+    try {
+        launch()
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(this, error, Toast.LENGTH_SHORT).show()
+    } catch (_: SecurityException) {
+        Toast.makeText(this, error, Toast.LENGTH_SHORT).show()
+    }
+}
+
 @Composable
 private fun SecondaryAction(
-    icon: ImageVector,
+    icon: Painter,
     label: String,
     enabled: Boolean,
     onClick: () -> Unit
@@ -227,14 +263,28 @@ private fun SecondaryAction(
 @Composable
 private fun ShizukuStatusBanner(
     shizukuState: ShizukuState,
-    onRequestPermission: () -> Unit
+    onRequestPermission: () -> Unit,
+    onOpenShizuku: () -> Unit,
 ) {
-    val (icon, label, isOk) = when (shizukuState) {
-        is ShizukuState.Ready -> Triple(Icons.Rounded.CheckCircle, stringResource(R.string.shizuku_ready), true)
-        is ShizukuState.Checking -> Triple(Icons.Rounded.HourglassEmpty, stringResource(R.string.shizuku_checking), null)
-        is ShizukuState.PermissionRequired -> Triple(Icons.Rounded.Warning, stringResource(R.string.shizuku_permission_required), false)
-        is ShizukuState.Denied -> Triple(Icons.Rounded.Error, stringResource(R.string.shizuku_denied), false)
-        else -> Triple(Icons.Rounded.Warning, stringResource(R.string.shizuku_not_running), false)
+    val label = when (shizukuState) {
+        ShizukuState.Ready -> R.string.shizuku_ready
+        ShizukuState.Checking -> R.string.shizuku_checking
+        ShizukuState.PermissionRequired -> R.string.shizuku_permission_required
+        ShizukuState.Denied -> R.string.shizuku_denied
+        ShizukuState.PermanentlyDenied -> R.string.shizuku_permanently_denied
+        ShizukuState.UnsupportedVersion -> R.string.shizuku_unsupported_version
+        ShizukuState.NotRunning -> R.string.shizuku_not_running
+    }
+    val icon = when (shizukuState) {
+        ShizukuState.Ready -> rememberVectorPainter(Icons.Rounded.CheckCircle)
+        ShizukuState.Checking -> painterResource(R.drawable.ic_hourglass_empty)
+        ShizukuState.Denied, ShizukuState.PermanentlyDenied -> painterResource(R.drawable.ic_error)
+        else -> rememberVectorPainter(Icons.Rounded.Warning)
+    }
+    val isOk = when (shizukuState) {
+        ShizukuState.Checking -> null
+        ShizukuState.Ready -> true
+        else -> false
     }
     val containerColor = when (isOk) {
         true -> MaterialTheme.colorScheme.primaryContainer
@@ -261,17 +311,20 @@ private fun ShizukuStatusBanner(
         ) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
             Text(
-                text = label,
+                text = stringResource(label),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f)
             )
-            if (shizukuState is ShizukuState.PermissionRequired || shizukuState is ShizukuState.Denied) {
-                FilledTonalButton(
-                    onClick = onRequestPermission,
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text(stringResource(R.string.shizuku_grant_permission))
-                }
+            when (shizukuState) {
+                ShizukuState.PermissionRequired, ShizukuState.Denied ->
+                    FilledTonalButton(onClick = onRequestPermission, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.shizuku_grant_permission))
+                    }
+                ShizukuState.UnsupportedVersion, ShizukuState.PermanentlyDenied, ShizukuState.NotRunning ->
+                    FilledTonalButton(onClick = onOpenShizuku, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.open_shizuku))
+                    }
+                ShizukuState.Checking, ShizukuState.Ready -> Unit
             }
         }
     }
@@ -307,7 +360,7 @@ private fun InstallStatusCard(
                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                 } else {
                     Text(
-                        text = latestRelease?.tagName ?: stringResource(R.string.fetching),
+                        text = latestRelease?.tagName ?: "—",
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -347,7 +400,7 @@ private fun InstallProgressCard(installState: InstallState) {
         label = "progress"
     )
     val label = when (installState) {
-        is InstallState.Downloading -> stringResource(R.string.downloading, (installState.progress * 100).toInt())
+        is InstallState.Downloading -> stringResource(R.string.downloading, (installState.progress * 100).roundToInt())
         is InstallState.Installing -> stringResource(R.string.installing)
         is InstallState.GrantingPermission -> stringResource(R.string.granting_permission)
         else -> ""
@@ -434,7 +487,7 @@ private fun ErrorCard(message: String) {
             modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(Icons.Rounded.Error, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(painterResource(R.drawable.ic_error), contentDescription = null, modifier = Modifier.size(20.dp))
             Text(text = message, style = MaterialTheme.typography.bodyMedium)
         }
     }

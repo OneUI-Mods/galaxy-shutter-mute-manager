@@ -6,15 +6,13 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- GitHub Releases API への HTTP 通信に必要 -->
+    <!-- GitHub Releases API への HTTPS 通信に必要 -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- APK を外部ストレージに保存するために必要（Android 9 以下） -->
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
 
     <!-- Android 11 以降でインストール済みか判定するために必要 -->
     <queries>
         <package android:name="net.ryuya.dev.galaxyshutter.mute" />
+        <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
     <application
@@ -30,6 +28,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:directBootAware="true"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -46,24 +45,14 @@
             android:authorities="${applicationId}.shizuku"
             android:multiprocess="false"
             android:enabled="true"
+            android:directBootAware="true"
             android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
-        <!--
-            APK ダウンロード用 FileProvider
-            Android 7+ では File URI を直接使えないため FileProvider 経由で共有する
-        -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_provider_paths" />
-        </provider>
-
-        <activity android:name=".LicenseDocumentsActivity" android:exported="false" />
+        <activity
+            android:name=".LicenseDocumentsActivity"
+            android:directBootAware="true"
+            android:exported="false" />
     </application>
 
 </manifest>

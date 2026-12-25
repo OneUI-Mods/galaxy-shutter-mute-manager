@@ -8,12 +8,12 @@ Galaxy Shutter Mute Manager は、Shizuku を使って [Galaxy Shutter Mute](htt
 
 ## Manager の入手と更新
 
-最新版は **v1.2.17** です。[OneUI Mods Manager](https://github.com/OneUI-Mods/OneUIModsManager) からインストール・更新できます。[GitHub Releases](https://github.com/OneUI-Mods/galaxy-shutter-mute-manager/releases) から APK をダウンロードしてインストール・更新することもできます。
+このソースのバージョンは **v1.2.18** です。[OneUI Mods Manager](https://github.com/OneUI-Mods/OneUIModsManager) からインストール・更新できます。[GitHub Releases](https://github.com/OneUI-Mods/galaxy-shutter-mute-manager/releases) から APK をダウンロードしてインストール・更新することもできます。
 
 ## 必要なもの
 
 - Android 8 以降の Samsung Galaxy 端末（`arm64-v8a` 専用、`minSdk 26`、`targetSdk 37`）。
-- 起動済みの [Shizuku](https://shizuku.rikka.app/) と、Manager が Shizuku にアクセスするための許可。
+- 起動済みの [Shizuku](https://shizuku.rikka.app/)（v11 以降）と、Manager が Shizuku にアクセスするための許可。
 - リリース情報の取得や APK のダウンロードに使うインターネット接続。
 
 ## Galaxy Shutter Mute 本体の導入と更新
@@ -24,7 +24,7 @@ Galaxy Shutter Mute Manager は、Shizuku を使って [Galaxy Shutter Mute](htt
 
 ### APK の配布元と署名検証
 
-- Manager は、下書きを除き、APK が添付された最新の公開リリースを表示します。
+- Manager はリリース一覧を最大5ページまで確認し、APK が添付された最新の公開リリースを表示します。下書きは対象外です。
 - 標準の配布元は [OneUI Mods](https://github.com/OneUI-Mods) です。変更するには、**設定** の **GitHub Releases URL** に配布元の GitHub Releases API URL を入力し、**保存** をタップします。
 - ダウンロードした APK も端末から選んだ APK も、インストール前に Manager がパッケージ名と配布署名を検証します。
 

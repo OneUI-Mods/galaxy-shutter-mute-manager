@@ -38,8 +38,80 @@ class DownloadTransferTest {
     fun completeUnknownLengthBodyCanBePublished() {
         val pending = File.createTempFile("download-test", ".part")
         val bytes = byteArrayOf(1, 2, 3)
-        DownloadTransfer.write(ByteArrayInputStream(bytes), pending, -1, {}, {})
+        val updates = mutableListOf<Float>()
+        DownloadTransfer.write(ByteArrayInputStream(bytes), pending, -1, updates::add, {})
+        assertEquals(listOf(0f, 1f), updates)
         assertArrayEquals(bytes, pending.readBytes())
         pending.delete()
+    }
+
+    @Test
+    fun emptyBodyNeverSignalsASuccessfulDownload() {
+        for (expected in listOf(-1L, 0L)) {
+            val pending = File.createTempFile("download-test", ".part")
+            val updates = mutableListOf<Float>()
+            assertThrows(IOException::class.java) {
+                DownloadTransfer.write(ByteArrayInputStream(byteArrayOf()), pending, expected, updates::add, {})
+            }
+            assertEquals(listOf(0f), updates)
+            assertFalse(pending.exists())
+        }
+    }
+
+    @Test
+    fun progressRequiresTimeAndANewIntegerPercent() {
+        val pending = File.createTempFile("download-test", ".part")
+        val bytes = ByteArray(8192 * 400)
+        val updates = mutableListOf<Pair<Long, Float>>()
+        var now = 0L
+        try {
+            DownloadTransfer.write(
+                ByteArrayInputStream(bytes), pending, bytes.size.toLong(),
+                progress = { updates.add(now to it) },
+                checkActive = { now += 5_000_000L },
+                nanoTime = { now },
+            )
+            assertEquals(0f, updates.first().second)
+            assertEquals(1f, updates.last().second)
+            assertTrue(updates.size in 3..30)
+            for ((previous, next) in updates.zipWithNext()) {
+                assertTrue(next.second > previous.second)
+                if (next.second < 1f) assertTrue(next.first - previous.first >= 75_000_000L)
+            }
+
+            updates.clear()
+            DownloadTransfer.write(
+                ByteArrayInputStream(bytes), pending, bytes.size.toLong(),
+                progress = { updates.add(now to it) },
+                checkActive = { now += 100_000_000L },
+                nanoTime = { now },
+            )
+            assertEquals((0..100).map { it / 100f }, updates.map { it.second })
+        } finally {
+            pending.delete()
+        }
+    }
+
+    @Test
+    fun fastDownloadAlwaysReportsBothEndpointsAndTruncationNeverReportsCompletion() {
+        val pending = File.createTempFile("download-test", ".part")
+        val bytes = ByteArray(8192 * 32)
+        val updates = mutableListOf<Float>()
+        try {
+            DownloadTransfer.write(
+                ByteArrayInputStream(bytes), pending, bytes.size.toLong(), updates::add, {}, { 0L },
+            )
+            assertEquals(listOf(0f, 1f), updates)
+            updates.clear()
+            assertThrows(IOException::class.java) {
+                DownloadTransfer.write(
+                    ByteArrayInputStream(bytes), pending, bytes.size + 1L, updates::add, {}, { 0L },
+                )
+            }
+            assertEquals(listOf(0f), updates)
+            assertFalse(pending.exists())
+        } finally {
+            pending.delete()
+        }
     }
 }

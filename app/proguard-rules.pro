@@ -1,23 +1,21 @@
-# ==============================================================================
-# Galaxy Shutter Mute Manager R8 最適化ルール
-# ==============================================================================
-
-# 積極的なインライン化・アクセス最適化・内部パッケージ集約を有効化
--optimizationpasses 5
+# クラスの再配置とアクセス最適化を許可する。
 -allowaccessmodification
 -repackageclasses 'o'
 
-# Shizuku の Binder・AIDL・Provider および newProcess リフレクション呼び出しを保持
--keep class rikka.shizuku.** { *; }
--keep class moe.shizuku.** { *; }
-
-# Retrofit + Gson（ジェネリック型情報・アノテーション・API インターフェース・モデルを保持）
+# Retrofit の動的プロキシと戻り値の型情報を保持する。
 -keepattributes Signature,*Annotation*,EnclosingMethod,InnerClasses
 -keep interface net.ryuya.dev.galaxyshutter.mute.manager.data.network.GitHubApiService { *; }
--keep class net.ryuya.dev.galaxyshutter.mute.manager.data.model.** { *; }
--keep class retrofit2.** { *; }
--keep class com.google.gson.** { *; }
 
-# OkHttp / Okio のオプション依存に対する警告抑止
--dontwarn okhttp3.**
--dontwarn okio.**
+# Gson が生成する DTO だけを対象にする。JSON のキーは全フィールドに明記している。
+-keep,allowobfuscation class net.ryuya.dev.galaxyshutter.mute.manager.data.model.GitHub*Dto {
+    <init>(...);
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+
+# ShizukuInstaller が名前と引数型で検索する非公開メソッドと、その戻り値を保持する。
+-keepclassmembers,includedescriptorclasses class rikka.shizuku.Shizuku {
+    private static rikka.shizuku.ShizukuRemoteProcess newProcess(java.lang.String[],java.lang.String[],java.lang.String);
+}
+-keep class rikka.shizuku.ShizukuRemoteProcess {
+    public static final android.os.Parcelable$Creator CREATOR;
+}

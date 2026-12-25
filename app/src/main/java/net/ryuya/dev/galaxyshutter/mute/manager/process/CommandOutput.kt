@@ -5,11 +5,13 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicReference
 
-/** One deadline for input, output and exit, with bounded capture and scoped cleanup. */
+/** 標準入出力と終了待ちに共通の期限を設け、取得する出力のサイズを制限する。 */
 internal object CommandOutput {
     data class Result(val code: Int, val text: String)
 
@@ -25,42 +27,38 @@ internal object CommandOutput {
         val io = Executors.newCachedThreadPool { task ->
             Thread(task, "CommandOutput").apply { isDaemon = true }
         }
-        fun <T> submit(task: () -> T) =
-            io.submit(
-                Callable {
-                    try {
-                        task()
-                    } catch (error: Throwable) {
-                        runCatching { process.destroyForcibly() }
-                        throw error
-                    }
-                },
-            )
-        val output = submit { read(process.inputStream, maximumBytes) }
-        val errors = if (separateError) submit { read(process.errorStream, maximumBytes) } else null
-        val writer = input?.let { stream ->
-            submit {
-                stream.use { source -> process.outputStream.use { source.copyTo(it) } }
-            }
+        val tasks = ExecutorCompletionService<Unit>(io)
+        var taskCount = 0
+        fun submit(block: () -> Unit) {
+            tasks.submit(Callable(block))
+            taskCount++
         }
-        fun remaining(): Long {
-            val nanos = deadline - System.nanoTime()
-            if (nanos <= 0) throw TimeoutException("Command timed out")
-            return nanos
-        }
-        // Shizuku's Process inherits the timed wait, which polls exitValue()
-        // and can receive an IllegalArgumentException while the command is running.
-        val exit = io.submit(Callable { process.waitFor() })
+        val exitCode = AtomicReference<Int?>()
+        var stdout = ByteArray(0)
+        var stderr = ByteArray(0)
         try {
-            if (input == null) process.outputStream.close()
-            val exitCode = exit.get(remaining(), TimeUnit.NANOSECONDS)
-            writer?.get(remaining(), TimeUnit.NANOSECONDS)
-            val stdout = output.get(remaining(), TimeUnit.NANOSECONDS)
-            val stderr = errors?.get(remaining(), TimeUnit.NANOSECONDS) ?: ByteArray(0)
+            submit { stdout = read(process.inputStream, maximumBytes) }
+            if (separateError) {
+                submit { stderr = read(process.errorStream, maximumBytes) }
+            }
+            submit {
+                // 入力がない場合も、リモートの標準入力を閉じる処理はブロックし得る。
+                if (input == null) process.outputStream.close()
+                else input.use { source -> process.outputStream.use { source.copyTo(it) } }
+            }
+            // Shizuku では時間指定の waitFor が実行中の exitValue を呼び、例外になる場合がある。
+            submit { exitCode.set(process.waitFor()) }
+
+            repeat(taskCount) {
+                val remaining = deadline - System.nanoTime()
+                if (remaining <= 0) throw TimeoutException()
+                val completed = tasks.poll(remaining, TimeUnit.NANOSECONDS) ?: throw TimeoutException()
+                completed.get()
+            }
             if (stdout.size + stderr.size > maximumBytes)
                 throw IOException("Command output too large")
             return Result(
-                exitCode,
+                checkNotNull(exitCode.get()),
                 String(stdout, Charsets.UTF_8) +
                     if (stderr.isEmpty()) "" else "\n" + String(stderr, Charsets.UTF_8),
             )
@@ -72,12 +70,13 @@ internal object CommandOutput {
             Thread.currentThread().interrupt()
             throw error
         } finally {
-            runCatching { process.destroyForcibly() }
-            exit.cancel(true)
-            output.cancel(true)
-            errors?.cancel(true)
-            writer?.cancel(true)
-            io.shutdownNow()
+            try {
+                if (exitCode.get() == null) process.destroyForcibly()
+            } catch (_: Exception) {
+                // 終了処理中に接続が切れても、元の失敗理由を保持する。
+            } finally {
+                io.shutdownNow()
+            }
         }
     }
 

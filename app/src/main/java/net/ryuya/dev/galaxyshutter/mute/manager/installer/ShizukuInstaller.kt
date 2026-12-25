@@ -3,92 +3,81 @@ package net.ryuya.dev.galaxyshutter.mute.manager.installer
 import android.os.Build
 import android.os.Process as AndroidProcess
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import net.ryuya.dev.galaxyshutter.mute.manager.process.CommandOutput
-import net.ryuya.dev.galaxyshutter.mute.manager.shizuku.ShizukuHelper
+import rikka.shizuku.Shizuku
 
-/** Installs a verified Galaxy Shutter Mute APK using the currently authorized Android user. */
+/** 現在の Android ユーザーに対して、署名を検証済みの本体だけを導入する。 */
 internal object ShizukuInstaller {
     private val userId = (AndroidProcess.myUid() / 100_000).toString()
 
+    /** コマンドと各引数を配列で渡し、シェルによる再解釈を避ける。 */
+    private fun newProcess(arguments: Array<String>): Process {
+        val method = Shizuku::class.java.getDeclaredMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java,
+        )
+        method.isAccessible = true
+        return method.invoke(null, arguments, null, null) as Process
+    }
+
     suspend fun installApk(apkFile: File, targetSdk: Int): InstallResult =
-        runInterruptible(Dispatchers.IO) { installApkBlocking(apkFile, targetSdk) }
-
-    private fun installApkBlocking(apkFile: File, targetSdk: Int): InstallResult {
-        return try {
-            val newProcessMethod =
-                rikka.shizuku.Shizuku::class
-                    .java
-                    .getDeclaredMethod(
-                        "newProcess",
-                        Array<String>::class.java,
-                        Array<String>::class.java,
-                        String::class.java,
-                    )
-            newProcessMethod.isAccessible = true
-
-            val response =
-                apkFile.inputStream().use { input ->
-                    val process =
-                        newProcessMethod.invoke(
-                            null,
-                            buildList {
-                                addAll(listOf("pm", "install", "--user", userId))
-                                if (needsLegacyInstallOption(Build.VERSION.SDK_INT, targetSdk)) {
-                                    add("--bypass-low-target-sdk-block")
-                                }
-                                addAll(listOf("-r", "-S", apkFile.length().toString()))
-                            }.toTypedArray(),
-                            null,
-                            null,
-                        ) as Process
-
-                    CommandOutput.collect(
-                        process,
-                        60_000,
-                        131_072,
-                        separateError = true,
-                        input = input,
-                    )
+        runCommand {
+            val arguments = buildList {
+                addAll(listOf("pm", "install", "--user", userId))
+                if (needsLegacyInstallOption(Build.VERSION.SDK_INT, targetSdk)) {
+                    add("--bypass-low-target-sdk-block")
                 }
-            val outputText = response.text
-            val exitCode = response.code
-            val errorOutput = outputText.trim()
-            if (exitCode == 0) {
-                InstallResult.Success
-            } else if (errorOutput.contains("INSTALL_FAILED_TEST_ONLY")) {
-                InstallResult.Failure(
-                    "テスト用APK（test-only）のためインストールがブロックされました。\nAndroid StudioでビルドしたDebug版APKなどをインストールする場合は、Manager側での -t オプション対応が必要になるか、Release版のAPKをご利用ください。",
-                )
-            } else {
-                InstallResult.Failure(errorOutput)
+                addAll(listOf("-r", "-S", apkFile.length().toString()))
             }
-        } catch (e: Exception) {
-            InstallResult.Failure(e.localizedMessage ?: "Unknown error")
+            apkFile.inputStream().use { input ->
+                CommandOutput.collect(
+                    newProcess(arguments.toTypedArray()),
+                    60_000,
+                    131_072,
+                    separateError = true,
+                    input = input,
+                )
+            }
+        }
+
+    /** 旧版で対象権限を宣言している場合だけ付与する。 */
+    suspend fun grantWriteSecureSettings(version: ShutterMutePackage.Version): InstallResult {
+        if (!version.needsLegacyPermission) return InstallResult.Success
+        return runCommand {
+            val arguments = arrayOf(
+                "pm", "grant", "--user", userId, ShutterMutePackage.NAME,
+                android.Manifest.permission.WRITE_SECURE_SETTINGS,
+            )
+            CommandOutput.collect(newProcess(arguments), 20_000, 131_072, separateError = true)
         }
     }
 
-    /**
-     * WRITE_SECURE_SETTINGS 権限を対象アプリに付与する インストール完了後に呼び出す
-     *
-     * @return 付与結果（成功時 true）
-     */
-    suspend fun grantWriteSecureSettings(): InstallResult =
+    private suspend fun runCommand(command: () -> CommandOutput.Result): InstallResult =
         runInterruptible(Dispatchers.IO) {
-            val command = "pm grant --user $userId ${ShutterMutePackage.NAME} android.permission.WRITE_SECURE_SETTINGS"
-            val (exitCode, output) = ShizukuHelper.runShellCommand(command)
-            if (exitCode == 0) InstallResult.Success else InstallResult.Failure(output.trim())
+            try {
+                val result = command()
+                when {
+                    result.code == 0 -> InstallResult.Success
+                    "INSTALL_FAILED_TEST_ONLY" in result.text ->
+                        InstallResult.Failure("テスト用 APK のためインストールできません。配布用 APK を選択してください。")
+                    else -> InstallResult.Failure(result.text.trim())
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (interrupted: InterruptedException) {
+                throw interrupted
+            } catch (error: Exception) {
+                InstallResult.Failure(error.localizedMessage.orEmpty())
+            }
         }
-
-
 }
 
-/** インストール操作の結果を表す sealed class */
 sealed class InstallResult {
-    /** インストール成功 */
     object Success : InstallResult()
-
-    /** インストール失敗（エラーメッセージ付き） */
     data class Failure(val message: String) : InstallResult()
 }

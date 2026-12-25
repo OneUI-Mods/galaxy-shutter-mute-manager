@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Galaxy Shutter Mute Manager</string>
 
-    <!-- MainScreen -->
+    <!-- メイン画面 -->
     <string name="title_manager">Galaxy Shutter Mute Manager</string>
     <string name="action_settings">Settings</string>
     <string name="action_refresh">Refresh</string>
@@ -11,13 +11,15 @@
     <string name="shizuku_permission_required">Shizuku permission required</string>
     <string name="shizuku_denied">Shizuku permission denied</string>
     <string name="shizuku_not_running">Shizuku isn\'t running</string>
+    <string name="shizuku_unsupported_version">Update Shizuku to v11 or later and restart its service.</string>
+    <string name="shizuku_permanently_denied">In Shizuku, allow this Manager under Authorized applications.</string>
+    <string name="open_shizuku">Open Shizuku</string>
     <string name="shizuku_grant_permission">Allow</string>
 
     <string name="install_status">Installation</string>
     <string name="installed_version">Installed</string>
     <string name="latest_version">Latest</string>
     <string name="not_installed">Not installed</string>
-    <string name="fetching">Checking…</string>
 
     <string name="downloading">Downloading… %1$d%%</string>
     <string name="installing">Installing…</string>
@@ -33,17 +35,22 @@
     <string name="grant_permission_only">Grant permission only</string>
     <string name="install_from_file">Install from APK file</string>
     <string name="open_galaxy_shutter_mute">Open Galaxy Shutter Mute</string>
+    <string name="error_open_shizuku">Unable to open Shizuku. Check that it is installed.</string>
+    <string name="error_open_picker">No file picker is available to select an APK.</string>
+    <string name="unlock_for_releases">Unlock the device to load release settings and check for updates.</string>
     <string name="error_open_app">App not found</string>
 
-    <!-- SettingsScreen -->
+    <!-- 設定画面 -->
     <string name="settings_title">Settings</string>
     <string name="action_back">Back</string>
     <string name="github_releases_url">GitHub Releases URL</string>
     <string name="github_releases_url_desc">GitHub Releases API URL used to download the Galaxy Shutter Mute APK. The default is the official repository.</string>
-    <string name="invalid_url">Enter a URL that starts with https://</string>
+    <string name="invalid_url">Enter a valid HTTPS URL</string>
     <string name="action_save">Save</string>
 
-    <!-- ViewModel Errors -->
+    <!-- エラー表示 -->
+    <string name="error_no_apk">No installable APK was found at this release source.</string>
+    <string name="error_save_url">Unable to save the release URL. Please try again.</string>
     <string name="error_fetch_release">Couldn\'t get release info:\n%1$s</string>
     <string name="error_download_apk">Couldn\'t download the APK</string>
     <string name="error_grant_permission">Couldn\'t grant permission: %1$s</string>

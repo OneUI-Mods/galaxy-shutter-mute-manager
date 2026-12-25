@@ -1,8 +1,12 @@
 package net.ryuya.dev.galaxyshutter.mute.manager.ui.theme
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.os.Build
+import android.os.UserManager
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,30 +18,45 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import net.ryuya.dev.galaxyshutter.mute.manager.R
 
 private fun uiPreferences(context: Context) =
     context.getSharedPreferences("app_ui", Context.MODE_PRIVATE)
 
-internal fun isMaterialYouSupported() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-internal fun isMaterialYouEnabled(context: Context) =
-    uiPreferences(context).getBoolean("dynamic", true)
-
-internal fun setMaterialYouEnabled(context: Context, enabled: Boolean) {
-    uiPreferences(context).edit { putBoolean("dynamic", enabled) }
+/** 初回ロック解除までは、認証情報で保護された設定を開かない。 */
+@Composable
+internal fun rememberUserUnlocked(): Boolean {
+    val context = LocalContext.current
+    val users = remember(context) { context.getSystemService(UserManager::class.java) }
+    var unlocked by remember(users) { mutableStateOf(users?.isUserUnlocked == true) }
+    if (!unlocked) {
+        DisposableEffect(context) {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    unlocked = users?.isUserUnlocked == true
+                }
+            }
+            ContextCompat.registerReceiver(
+                context, receiver, IntentFilter(Intent.ACTION_USER_UNLOCKED), ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            unlocked = users?.isUserUnlocked == true
+            onDispose { context.unregisterReceiver(receiver) }
+        }
+    }
+    return unlocked
 }
 
-// 別の画面で変更した場合も、表示中のテーマとスイッチに同じ値を反映する。
 @Composable
-internal fun rememberMaterialYouEnabled(): Boolean {
+internal fun rememberMaterialYouEnabled(unlocked: Boolean): Boolean {
+    if (!unlocked || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
     val context = LocalContext.current
-    var enabled by remember(context) { mutableStateOf(isMaterialYouEnabled(context)) }
-    DisposableEffect(context) {
-        val preferences = uiPreferences(context)
+    val preferences = remember(context) { uiPreferences(context) }
+    var enabled by remember(preferences) { mutableStateOf(preferences.getBoolean("dynamic", true)) }
+    DisposableEffect(preferences) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "dynamic" || key == null) enabled = isMaterialYouEnabled(context)
+            if (key == "dynamic" || key == null) enabled = preferences.getBoolean("dynamic", true)
         }
         preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -46,15 +65,14 @@ internal fun rememberMaterialYouEnabled(): Boolean {
 }
 
 @Composable
-internal fun MaterialYouCard() {
+internal fun MaterialYouCard(checked: Boolean) {
     val context = LocalContext.current
-    val supported = isMaterialYouSupported()
-    val checked = supported && rememberMaterialYouEnabled()
+    val supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(
             modifier = Modifier.fillMaxWidth()
                 .toggleable(checked, enabled = supported, role = Role.Switch) {
-                    setMaterialYouEnabled(context, it)
+                    uiPreferences(context).edit { putBoolean("dynamic", it) }
                 }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,

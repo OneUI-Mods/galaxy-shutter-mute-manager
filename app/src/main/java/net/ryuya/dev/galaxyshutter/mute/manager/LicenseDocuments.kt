@@ -17,8 +17,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
@@ -29,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -37,12 +36,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import net.ryuya.dev.galaxyshutter.mute.manager.ui.theme.ManagerTheme
 
+private const val EXTRA_DYNAMIC_COLOR = "dynamic_color"
+
 @Composable
-internal fun LicenseDocumentsButton() {
+internal fun LicenseDocumentsButton(dynamicColor: Boolean) {
     val context = LocalContext.current
-    TextButton(onClick = { context.startActivity(Intent(context, LicenseDocumentsActivity::class.java)) }) {
+    TextButton(onClick = {
+        val intent = Intent(context, LicenseDocumentsActivity::class.java)
+            .putExtra(EXTRA_DYNAMIC_COLOR, dynamicColor)
+        context.startActivity(intent)
+    }) {
         Text(stringResource(R.string.license_documents_title))
     }
 }
@@ -57,11 +64,12 @@ private data class Document(
 )
 
 class LicenseDocumentsActivity : ComponentActivity() {
-    override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val dynamicColor = intent.getBooleanExtra(EXTRA_DYNAMIC_COLOR, false)
         setContent {
-            ManagerTheme {
+            ManagerTheme(dynamicColor = dynamicColor) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                     Box(contentAlignment = Alignment.TopCenter) { Reader() }
                 }
@@ -78,13 +86,14 @@ class LicenseDocumentsActivity : ComponentActivity() {
         Document("AndroidX and Compose", "androidx · androidx.compose", "Apache-2.0", "ui-licenses/apache.txt"),
         Document("Retrofit and OkHttp", "com.squareup.retrofit2:retrofit · com.squareup.okhttp3:okhttp", "Apache-2.0", "ui-licenses/apache.txt"),
         Document("Gson", "com.google.code.gson:gson", "Apache-2.0", "ui-licenses/apache.txt"),
-        Document("Coil", "io.coil-kt.coil3:coil-compose", "Apache-2.0", "ui-licenses/apache.txt"),
     )
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun Reader() {
-        val documents = remember { documents() }
+        val documents by produceState<List<Document>>(emptyList()) {
+            value = withContext(Dispatchers.IO) { documents() }
+        }
         val focus = LocalFocusManager.current
         var selected by rememberSaveable { mutableStateOf<String?>(null) }
         var query by rememberSaveable { mutableStateOf("") }
@@ -125,7 +134,7 @@ class LicenseDocumentsActivity : ComponentActivity() {
                                 clipboard.setPrimaryClip(ClipData.newPlainText(current.title, body))
                                 Toast.makeText(this@LicenseDocumentsActivity, R.string.license_copied, Toast.LENGTH_SHORT).show()
                             }) {
-                                Icon(Icons.Outlined.ContentCopy, stringResource(R.string.license_copy_action))
+                                Icon(painterResource(R.drawable.ic_content_copy), stringResource(R.string.license_copy_action))
                             }
                         }
                     },
@@ -138,7 +147,9 @@ class LicenseDocumentsActivity : ComponentActivity() {
                     .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                if (current == null) {
+                if (documents.isEmpty()) {
+                    CircularProgressIndicator()
+                } else if (current == null) {
                     Catalog(documents, query, { query = it }) {
                         focus.clearFocus()
                         selected = it.id
@@ -226,7 +237,7 @@ private fun Section(title: String, entries: List<Document>, open: (Document) -> 
                                 Text(document.title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                                 Metadata(document, detail = false)
                             }
-                            Icon(Icons.Rounded.ChevronRight, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
+                            Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
                         }
                     }
                 }

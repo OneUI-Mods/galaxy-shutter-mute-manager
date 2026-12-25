@@ -85,7 +85,7 @@ private val DarkColorScheme = darkColorScheme(
 @Composable
 fun ManagerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = rememberMaterialYouEnabled(),
+    dynamicColor: Boolean,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {

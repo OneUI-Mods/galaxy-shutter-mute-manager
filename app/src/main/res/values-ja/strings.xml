@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Galaxy Shutter Mute Manager</string>
 
-    <!-- MainScreen -->
+    <!-- メイン画面 -->
     <string name="title_manager">Galaxy Shutter Mute Manager</string>
     <string name="action_settings">設定</string>
     <string name="action_refresh">更新</string>
@@ -11,13 +11,15 @@
     <string name="shizuku_permission_required">Shizuku の権限が必要です</string>
     <string name="shizuku_denied">Shizuku の権限が拒否されています</string>
     <string name="shizuku_not_running">Shizuku が起動していません</string>
+    <string name="shizuku_unsupported_version">Shizuku を v11 以降に更新し、サービスを再起動してください。</string>
+    <string name="shizuku_permanently_denied">Shizuku の「許可したアプリ」で、この Manager のアクセスを許可してください。</string>
+    <string name="open_shizuku">Shizuku を開く</string>
     <string name="shizuku_grant_permission">許可</string>
 
     <string name="install_status">インストール状況</string>
     <string name="installed_version">インストール済み</string>
     <string name="latest_version">最新版</string>
     <string name="not_installed">未インストール</string>
-    <string name="fetching">確認中…</string>
 
     <string name="downloading">ダウンロード中… %1$d%%</string>
     <string name="installing">インストール中…</string>
@@ -33,17 +35,22 @@
     <string name="grant_permission_only">権限のみ付与</string>
     <string name="install_from_file">APK ファイルからインストール</string>
     <string name="open_galaxy_shutter_mute">Galaxy Shutter Mute を開く</string>
+    <string name="error_open_shizuku">Shizuku を開けません。インストールされているか確認してください。</string>
+    <string name="error_open_picker">APK を選択できるファイルアプリが見つかりません。</string>
+    <string name="unlock_for_releases">配布元の設定とリリース情報を利用するには端末のロックを解除してください。</string>
     <string name="error_open_app">アプリが見つかりません</string>
 
-    <!-- SettingsScreen -->
+    <!-- 設定画面 -->
     <string name="settings_title">設定</string>
     <string name="action_back">戻る</string>
     <string name="github_releases_url">GitHub Releases URL</string>
     <string name="github_releases_url_desc">Galaxy Shutter Mute の APK を取得する GitHub Releases API の URL です。初期値は公式リポジトリです。</string>
-    <string name="invalid_url">https:// で始まる URL を入力してください</string>
+    <string name="invalid_url">有効な HTTPS URL を入力してください</string>
     <string name="action_save">保存</string>
 
-    <!-- ViewModel Errors -->
+    <!-- エラー表示 -->
+    <string name="error_no_apk">この配布元にインストール可能な APK が見つかりません。</string>
+    <string name="error_save_url">配布元の URL を保存できませんでした。もう一度お試しください。</string>
     <string name="error_fetch_release">リリース情報を取得できませんでした:\n%1$s</string>
     <string name="error_download_apk">APK をダウンロードできませんでした</string>
     <string name="error_grant_permission">権限を付与できませんでした: %1$s</string>

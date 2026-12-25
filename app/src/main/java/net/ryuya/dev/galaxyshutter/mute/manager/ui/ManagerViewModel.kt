@@ -3,63 +3,50 @@ package net.ryuya.dev.galaxyshutter.mute.manager.ui
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.UserManager
 import androidx.annotation.StringRes
-import java.io.File
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.runInterruptible
-import kotlinx.coroutines.withContext
-import net.ryuya.dev.galaxyshutter.mute.manager.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
+import net.ryuya.dev.galaxyshutter.mute.manager.R
 import net.ryuya.dev.galaxyshutter.mute.manager.data.GitHubReleaseRepository
+import net.ryuya.dev.galaxyshutter.mute.manager.data.NoInstallableReleaseException
 import net.ryuya.dev.galaxyshutter.mute.manager.data.PreferencesRepository
-import net.ryuya.dev.galaxyshutter.mute.manager.data.model.GitHubRelease
+import net.ryuya.dev.galaxyshutter.mute.manager.data.withTemporaryApk
 import net.ryuya.dev.galaxyshutter.mute.manager.installer.InstallResult
 import net.ryuya.dev.galaxyshutter.mute.manager.installer.ShizukuInstaller
 import net.ryuya.dev.galaxyshutter.mute.manager.installer.ShutterMutePackage
 import net.ryuya.dev.galaxyshutter.mute.manager.shizuku.ShizukuHelper
+import net.ryuya.dev.galaxyshutter.mute.manager.shizuku.ShizukuState
 import rikka.shizuku.Shizuku
 
-/** Manager アプリのメイン画面 ViewModel インストール・アップデート・設定保存を管理する */
-class ManagerViewModel(context: Context) : ViewModel() {
-
+internal class ManagerViewModel(context: Context) : ViewModel() {
     private val context = context.applicationContext
-
-    private val preferencesRepository = PreferencesRepository(this.context)
-    private val releaseRepository = GitHubReleaseRepository(this.context, preferencesRepository)
-
-    /** 画面 UI 状態 */
+    private val preferencesRepository by lazy { PreferencesRepository(this.context) }
+    private val releaseRepository = GitHubReleaseRepository()
     private val _uiState = MutableStateFlow(ManagerUiState())
     val uiState = _uiState.asStateFlow()
 
-    /** 設定 URL の Flow（DataStore から） */
-    val releasesUrl =
-        preferencesRepository.releasesUrl.stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5_000),
-            PreferencesRepository.DEFAULT_RELEASES_URL,
-        )
-
+    private var settingsLoad: Job? = null
     private var releaseFetch: Job? = null
+    private var versionRefresh: Job? = null
     private val binderReceived = Shizuku.OnBinderReceivedListener { refreshShizuku() }
     private val binderDead = Shizuku.OnBinderDeadListener { refreshShizuku() }
-
-    /** Shizuku 権限結果コールバック */
     private val shizukuPermissionListener =
-        Shizuku.OnRequestPermissionResultListener { _, grantResult ->
-            if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                refreshShizuku()
-            } else {
-                _uiState.update { it.copy(shizukuState = ShizukuState.Denied) }
+        Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+            if (requestCode == ShizukuHelper.REQUEST_CODE) {
+                refreshShizuku(denied = grantResult != PackageManager.PERMISSION_GRANTED)
             }
         }
 
@@ -67,184 +54,194 @@ class ManagerViewModel(context: Context) : ViewModel() {
         Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
         Shizuku.addBinderReceivedListenerSticky(binderReceived)
         Shizuku.addBinderDeadListener(binderDead)
-        checkShizukuAndFetch()
     }
 
     override fun onCleared() {
-        super.onCleared()
         Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
         Shizuku.removeBinderReceivedListener(binderReceived)
         Shizuku.removeBinderDeadListener(binderDead)
+        super.onCleared()
     }
 
-    fun checkShizukuAndFetch() {
+    fun refreshDeviceState() {
         refreshShizuku()
-        fetchLatestRelease()
+        if (uiState.value.isBusy) return
+        versionRefresh?.cancel()
+        versionRefresh = viewModelScope.launch { refreshInstalledVersion() }
     }
 
-    private fun refreshShizuku() {
-        val state = runCatching {
-            when {
-                !ShizukuHelper.isShizukuAvailable() -> ShizukuState.NotRunning
-                !ShizukuHelper.hasShizukuPermission() -> ShizukuState.PermissionRequired
-                else -> ShizukuState.Ready
-            }
-        }.getOrDefault(ShizukuState.NotRunning)
+    private fun refreshShizuku(denied: Boolean = false) {
+        val state = ShizukuHelper.state(denied)
         _uiState.update { it.copy(shizukuState = state) }
     }
 
     fun requestShizukuPermission() {
-        runCatching { ShizukuHelper.requestShizukuPermission() }
-            .onFailure { refreshShizuku() }
+        val state = ShizukuHelper.requestShizukuPermission()
+        _uiState.update { it.copy(shizukuState = state) }
     }
 
-    /** GitHub Releases API から最新リリース情報を取得する */
-    fun fetchLatestRelease() {
-        releaseFetch?.cancel()
-        releaseFetch = viewModelScope.launch {
-            _uiState.update { it.copy(isFetchingRelease = true, fetchError = null) }
-            try {
-                val release = releaseRepository.getLatestRelease()
-                val installed = ShutterMutePackage.installed(context.packageManager)
-                _uiState.update {
-                    it.copy(
-                        latestRelease = release,
-                        installedVersion = installed?.name,
-                        installedUsesLegacyPermission = installed?.needsLegacyPermission == true,
-                        isFetchingRelease = false,
-                    )
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isFetchingRelease = false,
-                        fetchError =
-                            context.getString(
-                                net.ryuya.dev.galaxyshutter.mute.manager.R.string
-                                    .error_fetch_release,
-                                e.localizedMessage,
-                            ),
-                    )
-                }
+    /** 初回ロック解除後に設定を読み、保存済みの配布元が確定するまで通信を開始しない。 */
+    fun loadSettings() {
+        if (settingsLoad != null) return
+        settingsLoad = viewModelScope.launch {
+            preferencesRepository.releasesUrl.collect { url ->
+                if (url != uiState.value.request?.url) fetchLatestRelease(url)
             }
         }
     }
 
-    fun checkInstalledVersion() {
-        val installed = ShutterMutePackage.installed(context.packageManager)
+    fun refresh() {
+        refreshDeviceState()
+        uiState.value.request?.let { fetchLatestRelease(it.url) }
+    }
+
+    private fun fetchLatestRelease(url: String) {
+        val request = ReleaseRequest(url)
+        _uiState.update { it.startFetch(request) }
+        releaseFetch?.cancel()
+        releaseFetch = viewModelScope.launch {
+            try {
+                val release = releaseRepository.getLatestRelease(url)
+                _uiState.update { it.finishFetch(request, release) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val message = if (error is NoInstallableReleaseException) {
+                    context.getString(R.string.error_no_apk)
+                } else {
+                    context.getString(R.string.error_fetch_release, error.localizedMessage.orEmpty())
+                }
+                _uiState.update { it.finishFetch(request, null, message) }
+            }
+        }
+    }
+
+    fun saveReleasesUrl(url: String) {
+        val current = uiState.value
+        if (current.isBusy || current.request == null || current.saveState == SaveState.Saving) return
+        _uiState.update { it.copy(saveState = SaveState.Saving) }
+        viewModelScope.launch {
+            val savedUrl = try {
+                preferencesRepository.saveReleasesUrl(url)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update { it.copy(saveState = SaveState.Failed) }
+                return@launch
+            }
+            // 読み込み失敗で設定の購読が終了した場合も、確定した URL を即座に反映する。
+            if (savedUrl != uiState.value.request?.url) fetchLatestRelease(savedUrl)
+            _uiState.update { it.copy(saveState = SaveState.Saved) }
+        }
+    }
+
+    fun resetSaveState() {
+        _uiState.update { it.copy(saveState = SaveState.Idle) }
+    }
+
+    private suspend fun refreshInstalledVersion(): ShutterMutePackage.Version? {
+        val installed = withContext(Dispatchers.IO) {
+            ShutterMutePackage.installed(context.packageManager)
+        }
         _uiState.update {
             it.copy(
                 installedVersion = installed?.name,
                 installedUsesLegacyPermission = installed?.needsLegacyPermission == true,
             )
         }
+        return installed
     }
 
     fun installOrUpdate() {
-        val release = _uiState.value.latestRelease ?: return
-        val asset = release.assets.firstOrNull { it.isApk } ?: return
-        if (!beginInstall(InstallState.Downloading(0f))) return
-        viewModelScope.launch {
-            val file = releaseRepository.downloadApk(asset.downloadUrl) { progress ->
-                _uiState.update { it.copy(installState = InstallState.Downloading(progress)) }
-            }
-            if (file == null) {
-                failInstall(R.string.error_download_apk)
-                return@launch
-            }
-            try {
+        val current = uiState.value
+        if (current.isFetchingRelease) return
+        val asset = current.latestRelease?.apkAsset ?: return
+        runInstall(InstallState.Downloading(0f)) {
+            withTemporaryApk(context.cacheDir) { file ->
+                try {
+                    releaseRepository.downloadApk(asset, file) { progress ->
+                        _uiState.update { it.copy(installState = InstallState.Downloading(progress)) }
+                    }
+                } catch (_: IOException) {
+                    failInstall(R.string.error_download_apk)
+                    return@withTemporaryApk
+                }
                 installVerified(file)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                failInstall(R.string.error_processing, error.localizedMessage)
-            } finally {
-                file.delete()
             }
-        }
-    }
-
-    fun saveReleasesUrl(url: String) {
-        viewModelScope.launch {
-            preferencesRepository.saveReleasesUrl(url)
-            fetchLatestRelease()
         }
     }
 
     fun installLocalApk(uri: Uri) {
-        if (!beginInstall(InstallState.Installing)) return
-        viewModelScope.launch {
-            var tempApk: File? = null
-            try {
-                val file = runInterruptible(Dispatchers.IO) {
-                    File.createTempFile("shutter-local-", ".apk", context.cacheDir).also { staged ->
-                        tempApk = staged
-                        val input = context.contentResolver.openInputStream(uri)
-                            ?: throw java.io.IOException(context.getString(R.string.error_open_file))
-                        input.use { source -> staged.outputStream().use { source.copyTo(it) } }
-                    }
+        runInstall(InstallState.Installing) {
+            val cacheContext = if (context.getSystemService(UserManager::class.java)?.isUserUnlocked == true) {
+                context
+            } else {
+                context.createDeviceProtectedStorageContext()
+            }
+            withTemporaryApk(cacheContext.cacheDir) { file ->
+                runInterruptible {
+                    val input = context.contentResolver.openInputStream(uri)
+                        ?: throw IOException(context.getString(R.string.error_open_file))
+                    input.use { source -> file.outputStream().use { source.copyTo(it) } }
                 }
                 installVerified(file)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                failInstall(R.string.error_processing, error.localizedMessage)
-            } finally {
-                tempApk?.delete()
             }
         }
     }
 
+    private fun runInstall(initial: InstallState, action: suspend () -> Unit) {
+        val current = uiState.value
+        if (current.isBusy || current.saveState == SaveState.Saving) return
+        if (current.shizukuState != ShizukuState.Ready) return
+        versionRefresh?.cancel()
+        _uiState.update { it.copy(installState = initial, installError = null) }
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                failInstall(R.string.error_processing, error.localizedMessage.orEmpty())
+            }
+        }
+    }
+
+    /** 呼び出し元の入出力用コルーチンで署名を検証し、導入後の照会結果を画面表示にも使う。 */
     private suspend fun installVerified(file: File) {
-        val archive = withContext(Dispatchers.IO) {
-            ShutterMutePackage.archive(context.packageManager, file)
-        } ?: run {
+        val archive = ShutterMutePackage.archive(context.packageManager, file)
+        if (archive == null) {
             failInstall(R.string.error_untrusted_apk)
             return
         }
         _uiState.update { it.copy(installState = InstallState.Installing) }
-        try {
-            when (val result = ShizukuInstaller.installApk(file, archive.targetSdk)) {
-                is InstallResult.Failure -> failInstall(R.string.error_install_apk, result.message)
-                InstallResult.Success -> {
-                    val installed = ShutterMutePackage.installed(context.packageManager)
-                    if (installed?.code != archive.code || installed.targetSdk != archive.targetSdk) {
-                        failInstall(R.string.error_install_verification)
-                    } else if (installed.needsLegacyPermission) {
-                        grantLegacyPermission()
-                    } else {
-                        _uiState.update { it.copy(installState = InstallState.Done) }
-                    }
-                }
-            }
-        } finally {
-            checkInstalledVersion()
+        val result = ShizukuInstaller.installApk(file, archive.targetSdk)
+        val installed = refreshInstalledVersion()
+        when {
+            result is InstallResult.Failure -> failInstall(R.string.error_install_apk, result.message)
+            installed?.code != archive.code || installed.targetSdk != archive.targetSdk ->
+                failInstall(R.string.error_install_verification)
+            installed.needsLegacyPermission -> grantLegacyPermission(installed)
+            else -> _uiState.update { it.copy(installState = InstallState.Done) }
         }
     }
 
     fun grantPermissionOnly() {
-        if (ShutterMutePackage.installed(context.packageManager)?.needsLegacyPermission != true ||
-            !beginInstall(InstallState.GrantingPermission)
-        ) return
-        viewModelScope.launch { grantLegacyPermission() }
-    }
-
-    private suspend fun grantLegacyPermission() {
-        _uiState.update { it.copy(installState = InstallState.GrantingPermission) }
-        when (val result = ShizukuInstaller.grantWriteSecureSettings()) {
-            InstallResult.Success -> _uiState.update { it.copy(installState = InstallState.Done) }
-            is InstallResult.Failure -> failInstall(R.string.error_grant_permission, result.message)
+        runInstall(InstallState.GrantingPermission) {
+            val installed = refreshInstalledVersion()
+            if (installed?.needsLegacyPermission == true) {
+                grantLegacyPermission(installed)
+            } else {
+                _uiState.update { it.copy(installState = InstallState.Idle) }
+            }
         }
     }
 
-    private fun beginInstall(state: InstallState): Boolean {
-        val current = _uiState.value
-        if (current.installState != InstallState.Idle && current.installState != InstallState.Done)
-            return false
-        _uiState.value = current.copy(installState = state, installError = null)
-        return true
+    private suspend fun grantLegacyPermission(installed: ShutterMutePackage.Version) {
+        _uiState.update { it.copy(installState = InstallState.GrantingPermission) }
+        when (val result = ShizukuInstaller.grantWriteSecureSettings(installed)) {
+            InstallResult.Success -> _uiState.update { it.copy(installState = InstallState.Done) }
+            is InstallResult.Failure -> failInstall(R.string.error_grant_permission, result.message)
+        }
     }
 
     private fun failInstall(@StringRes label: Int, vararg args: Any?) {
@@ -252,49 +249,9 @@ class ManagerViewModel(context: Context) : ViewModel() {
         _uiState.update { it.copy(installState = InstallState.Idle, installError = message) }
     }
 
-    /** ViewModel ファクトリー */
     class Factory(private val context: Context) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return ManagerViewModel(context) as T
-        }
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            ManagerViewModel(context) as T
     }
-}
-
-/** Manager 画面の全体 UI 状態 */
-data class ManagerUiState(
-    val shizukuState: ShizukuState = ShizukuState.Checking,
-    val latestRelease: GitHubRelease? = null,
-    val installedVersion: String? = null,
-    val installedUsesLegacyPermission: Boolean = false,
-    val isFetchingRelease: Boolean = false,
-    val fetchError: String? = null,
-    val installState: InstallState = InstallState.Idle,
-    val installError: String? = null,
-)
-
-/** Shizuku の準備状態 */
-sealed class ShizukuState {
-    object Checking : ShizukuState()
-
-    object Ready : ShizukuState()
-
-    object NotRunning : ShizukuState()
-
-    object PermissionRequired : ShizukuState()
-
-    object Denied : ShizukuState()
-}
-
-/** インストール処理の進行状態 */
-sealed class InstallState {
-    object Idle : InstallState()
-
-    data class Downloading(val progress: Float) : InstallState()
-
-    object Installing : InstallState()
-
-    object GrantingPermission : InstallState()
-
-    object Done : InstallState()
 }

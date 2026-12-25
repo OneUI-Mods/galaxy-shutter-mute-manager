@@ -4,71 +4,69 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.delay
 import net.ryuya.dev.galaxyshutter.mute.manager.ui.theme.ManagerTheme
+import net.ryuya.dev.galaxyshutter.mute.manager.ui.theme.rememberMaterialYouEnabled
+import net.ryuya.dev.galaxyshutter.mute.manager.ui.theme.rememberUserUnlocked
 
-/** Manager アプリのルート Composable 画面ナビゲーション（メイン ↔ 設定）を管理する */
 @Composable
 fun ManagerApp() {
     val context = LocalContext.current
     val viewModel: ManagerViewModel = viewModel(factory = ManagerViewModel.Factory(context))
-    val uiState by viewModel.uiState.collectAsState()
-    val releasesUrl by viewModel.releasesUrl.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var currentScreen by rememberSaveable { mutableStateOf(Screen.Main) }
+    val unlocked = rememberUserUnlocked()
+    val dynamicColor = rememberMaterialYouEnabled(unlocked)
 
-    // 現在表示中の画面を管理する状態
-    var currentScreen by remember { mutableStateOf(Screen.Main) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshDeviceState() }
+    LaunchedEffect(unlocked) {
+        if (unlocked) viewModel.loadSettings()
+    }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    // フォアグラウンド時（RESUMED）のみ定期実行（1分間隔）し、バックグラウンド時は終了する
-    // 画面に復帰（ON_RESUME）した直後にもブロックが再開され即座にチェックが走る
-    LaunchedEffect(lifecycleOwner) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                viewModel.checkInstalledVersion()
-                delay(60_000L) // 1分待機
-            }
+    // 保存中に画面が再生成されても、新しい画面で成功を確認してから戻る。
+    LaunchedEffect(uiState.saveState) {
+        if (uiState.saveState == SaveState.Saved) {
+            currentScreen = Screen.Main
+            viewModel.resetSaveState()
         }
     }
 
-    ManagerTheme {
+    ManagerTheme(dynamicColor = dynamicColor) {
         Surface(color = MaterialTheme.colorScheme.background) {
-            when (currentScreen) {
-                Screen.Main ->
-                    MainScreen(
-                        uiState = uiState,
-                        onInstall = viewModel::installOrUpdate,
-                        onInstallLocalApk = viewModel::installLocalApk,
-                        onGrantPermissionOnly = viewModel::grantPermissionOnly,
-                        onRefresh = viewModel::checkShizukuAndFetch,
-                        onRequestShizukuPermission = viewModel::requestShizukuPermission,
-                        onNavigateToSettings = { currentScreen = Screen.Settings },
-                    )
-                Screen.Settings -> {
-                    BackHandler {
+            if (currentScreen == Screen.Main || !unlocked) {
+                MainScreen(
+                    uiState = uiState,
+                    unlocked = unlocked,
+                    onInstall = viewModel::installOrUpdate,
+                    onInstallLocalApk = viewModel::installLocalApk,
+                    onGrantPermissionOnly = viewModel::grantPermissionOnly,
+                    onRefresh = viewModel::refresh,
+                    onRequestShizukuPermission = viewModel::requestShizukuPermission,
+                    onNavigateToSettings = { currentScreen = Screen.Settings },
+                )
+            } else {
+                val goBack = {
+                    if (uiState.saveState != SaveState.Saving) {
+                        viewModel.resetSaveState()
                         currentScreen = Screen.Main
                     }
-                    SettingsScreen(
-                        currentUrl = releasesUrl,
-                        onSave = { url ->
-                            viewModel.saveReleasesUrl(url)
-                            currentScreen = Screen.Main
-                        },
-                        onBack = { currentScreen = Screen.Main },
-                    )
                 }
+                BackHandler(onBack = goBack)
+                SettingsScreen(
+                    currentUrl = uiState.request?.url,
+                    saveState = uiState.saveState,
+                    dynamicColor = dynamicColor,
+                    onSave = viewModel::saveReleasesUrl,
+                    onBack = goBack,
+                )
             }
         }
     }
 }
 
-/** アプリ内の画面を表す enum */
-private enum class Screen {
-    Main,
-    Settings,
-}
+private enum class Screen { Main, Settings }

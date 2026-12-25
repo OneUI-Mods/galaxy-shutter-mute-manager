@@ -14,8 +14,8 @@ android {
         applicationId = "net.ryuya.dev.galaxyshutter.mute.manager"
         minSdk = 26
         targetSdk = 37
-        versionCode = 20
-        versionName = "1.2.17"
+        versionCode = 21
+        versionName = "1.2.18"
 
         ndk {
             // 64bit arm64-v8a 端末向けのため不要 ABI の .so を除外する
@@ -78,16 +78,16 @@ dependencies {
     // AndroidX コア
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
 
-    // Compose BOM
+    // Compose の依存バージョンを統一する
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
-    implementation(libs.androidx.material.icons.extended)
+    implementation(libs.androidx.material.icons.core)
 
     // Shizuku（インストール・権限付与に使用）
     implementation(libs.shizuku.api)
@@ -97,7 +97,6 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.gson)
     implementation(libs.okhttp)
-    implementation(libs.okhttp.logging)
 
     // 設定の永続化
     implementation(libs.datastore.preferences)
@@ -105,9 +104,8 @@ dependencies {
     // コルーチン
     implementation(libs.kotlinx.coroutines.android)
 
-    // 画像読み込み
-    implementation(libs.coil.compose)
-
+    // 通信ログはデバッグ版だけに含める
+    debugImplementation(libs.okhttp.logging)
     debugImplementation(libs.androidx.ui.tooling)
 }
 

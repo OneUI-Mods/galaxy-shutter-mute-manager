@@ -1,7 +1,7 @@
 package net.ryuya.dev.galaxyshutter.mute.manager.installer
 
-import net.ryuya.dev.galaxyshutter.mute.manager.data.model.GitHubAsset
-import net.ryuya.dev.galaxyshutter.mute.manager.data.model.GitHubRelease
+import net.ryuya.dev.galaxyshutter.mute.manager.data.model.GitHubAssetDto
+import net.ryuya.dev.galaxyshutter.mute.manager.data.model.GitHubReleaseDto
 import net.ryuya.dev.galaxyshutter.mute.manager.data.model.newestInstallableRelease
 import org.junit.Assert.*
 import org.junit.Test
@@ -18,17 +18,19 @@ class InstallCompatibilityTest {
     }
 
     @Test fun writePermissionBelongsToTheLegacyBodyOnly() {
-        assertTrue(ShutterMutePackage.Version("1.1.3", 5, 21).needsLegacyPermission)
-        assertFalse(ShutterMutePackage.Version("1.2.1", 7, 35).needsLegacyPermission)
+        assertTrue(ShutterMutePackage.Version("1.1.3", 5, 21, true).needsLegacyPermission)
+        assertFalse(ShutterMutePackage.Version("1.1.3", 5, 21, false).needsLegacyPermission)
+        assertFalse(ShutterMutePackage.Version("1.2.1", 7, 35, true).needsLegacyPermission)
+        assertFalse(ShutterMutePackage.Version("1.2.1", 7, 35, false).needsLegacyPermission)
     }
 
     @Test fun newestPublishedApkIncludesPrereleasesAndSkipsDraftsOrSourceOnlyReleases() {
-        val apk = GitHubAsset("GalaxyShutterMute.apk", "https://example.invalid/body.apk", 100, "application/vnd.android.package-archive")
-        val current = GitHubRelease("v1.2.1", "", null, "2026-12-01T06:02:58Z", listOf(apk), prerelease = true)
+        val apk = GitHubAssetDto("GalaxyShutterMute.apk", "https://example.invalid/body.apk", 100, "uploaded")
+        val current = GitHubReleaseDto("v1.2.1", null, "2026-12-01T06:02:58Z", listOf(apk), prerelease = true)
         val stable = current.copy(tagName = "v1.1.2", publishedAt = "2026-11-18T11:23:35Z", prerelease = false)
         val draft = current.copy(tagName = "v2", publishedAt = "2026-12-02T09:00:00Z", draft = true)
         val sourceOnly = draft.copy(draft = false, assets = emptyList())
-        assertEquals(current, newestInstallableRelease(listOf(stable, sourceOnly, draft, current)))
+        assertEquals(current.toRelease(), newestInstallableRelease(listOf(stable, sourceOnly, draft, current)))
         assertNull(newestInstallableRelease(listOf(sourceOnly, draft)))
     }
 }
