@@ -63,8 +63,7 @@ internal object ShizukuInstaller {
                 val result = command()
                 when {
                     result.code == 0 -> InstallResult.Success
-                    "INSTALL_FAILED_TEST_ONLY" in result.text ->
-                        InstallResult.Failure("テスト用 APK のためインストールできません。配布用 APK を選択してください。")
+                    "INSTALL_FAILED_TEST_ONLY" in result.text -> InstallResult.TestOnlyApk
                     else -> InstallResult.Failure(result.text.trim())
                 }
             } catch (cancelled: CancellationException) {
@@ -79,5 +78,6 @@ internal object ShizukuInstaller {
 
 sealed class InstallResult {
     object Success : InstallResult()
+    object TestOnlyApk : InstallResult()
     data class Failure(val message: String) : InstallResult()
 }

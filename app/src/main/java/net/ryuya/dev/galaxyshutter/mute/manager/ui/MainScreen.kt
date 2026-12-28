@@ -42,13 +42,26 @@ private val ActionHeight = 56.dp
 private val ActionShape = RoundedCornerShape(16.dp)
 private val ReleaseNotesHeading = Regex("^#{1,6}\\s+(.+)$")
 private val ReleaseNotesBullet = Regex("^(\\s*)[-*] (.+)$")
+private val ReleaseNotesHeadings = mapOf(
+    "ja" to listOf("日本語", "変更点"),
+    "en" to listOf("English", "Changes"),
+    "zh" to listOf("简体中文", "中文", "更新内容", "更新日志"),
+    "ko" to listOf("한국어", "변경 사항", "변경사항"),
+)
+private val ReleaseNotesSection = Regex(
+    """(?m)^##\s*(${ReleaseNotesHeadings.values.flatten().joinToString("|") { Regex.escape(it) }})\s*$"""
+)
 
 internal fun releaseNotesForLocale(body: String, language: String): String {
-    val sections = Regex("(?m)^##\\s*(日本語|English|変更点|Changes)\\s*$").findAll(body).toList()
+    val sections = ReleaseNotesSection.findAll(body).toList()
     if (sections.isEmpty()) return body.trim()
-    val preferred = if (language == "ja") setOf("日本語", "変更点")
-        else setOf("English", "Changes")
-    val selected = sections.firstOrNull { it.groupValues[1] in preferred } ?: sections.first()
+
+    fun sectionFor(code: String): MatchResult? {
+        val headings = ReleaseNotesHeadings[code] ?: return null
+        return sections.firstOrNull { it.groupValues[1] in headings }
+    }
+
+    val selected = sectionFor(language) ?: sectionFor("en") ?: sections.first()
     val end = sections.firstOrNull { it.range.first > selected.range.first }?.range?.first ?: body.length
     return body.substring(selected.range.last + 1, end).trim()
 }

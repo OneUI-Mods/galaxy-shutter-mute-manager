@@ -55,6 +55,7 @@
     <string name="error_download_apk">Couldn\'t download the APK</string>
     <string name="error_grant_permission">Couldn\'t grant permission: %1$s</string>
     <string name="error_install_apk">Couldn\'t install the APK: %1$s</string>
+    <string name="error_test_only_apk">Cannot install a test-only APK. Please select a release APK.</string>
     <string name="error_open_file">Couldn\'t open the file</string>
     <string name="error_processing">Something went wrong: %1$s</string>
     <string name="error_untrusted_apk">Choose a signed Galaxy Shutter Mute release APK.</string>

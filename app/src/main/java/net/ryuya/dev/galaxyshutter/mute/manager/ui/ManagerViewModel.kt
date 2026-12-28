@@ -217,6 +217,8 @@ internal class ManagerViewModel(context: Context) : ViewModel() {
         val result = ShizukuInstaller.installApk(file, archive.targetSdk)
         val installed = refreshInstalledVersion()
         when {
+            result == InstallResult.TestOnlyApk ->
+                failInstall(R.string.error_install_apk, context.getString(R.string.error_test_only_apk))
             result is InstallResult.Failure -> failInstall(R.string.error_install_apk, result.message)
             installed?.code != archive.code || installed.targetSdk != archive.targetSdk ->
                 failInstall(R.string.error_install_verification)
@@ -240,6 +242,8 @@ internal class ManagerViewModel(context: Context) : ViewModel() {
         _uiState.update { it.copy(installState = InstallState.GrantingPermission) }
         when (val result = ShizukuInstaller.grantWriteSecureSettings(installed)) {
             InstallResult.Success -> _uiState.update { it.copy(installState = InstallState.Done) }
+            InstallResult.TestOnlyApk ->
+                failInstall(R.string.error_grant_permission, context.getString(R.string.error_test_only_apk))
             is InstallResult.Failure -> failInstall(R.string.error_grant_permission, result.message)
         }
     }

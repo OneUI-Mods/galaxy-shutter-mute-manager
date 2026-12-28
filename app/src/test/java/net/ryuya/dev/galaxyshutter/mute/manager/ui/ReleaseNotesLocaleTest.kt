@@ -19,4 +19,36 @@ class ReleaseNotesLocaleTest {
         assertEquals("- 日本語の説明。", releaseNotesForLocale(body, "ja"))
         assertEquals("- English description.", releaseNotesForLocale(body, "en"))
     }
+
+    @Test fun multilingualNotesShowOnlySelectedLanguage() {
+        val body = "## 日本語\n説明\n## English\nDescription\n## 简体中文\n说明\n## 한국어\n설명"
+        assertEquals("説明", releaseNotesForLocale(body, "ja"))
+        assertEquals("Description", releaseNotesForLocale(body, "en"))
+        assertEquals("说明", releaseNotesForLocale(body, "zh"))
+        assertEquals("설명", releaseNotesForLocale(body, "ko"))
+    }
+
+    @Test fun recognizesChineseAndKoreanHeadingVariants() {
+        for (heading in listOf("中文", "更新内容", "更新日志")) {
+            val body = "## Changes\n- Fix\n## $heading\n- 修复\n## 변경 사항\n- 수정"
+            assertEquals(heading, "- 修复", releaseNotesForLocale(body, "zh"))
+        }
+        for (heading in listOf("변경 사항", "변경사항")) {
+            val body = "## Changes\n- Fix\n## $heading\n- 수정\n## 更新日志\n- 修复"
+            assertEquals(heading, "- 수정", releaseNotesForLocale(body, "ko"))
+        }
+    }
+
+    @Test fun missingChineseOrKoreanFallsBackToEnglishBeforeFirstSection() {
+        for (heading in listOf("English", "Changes")) {
+            val body = "## 日本語\n説明\n## $heading\nDescription"
+            assertEquals("Description", releaseNotesForLocale(body, "zh"))
+            assertEquals("Description", releaseNotesForLocale(body, "ko"))
+        }
+    }
+
+    @Test fun missingPreferredLanguageAndEnglishFallsBackToFirstSection() {
+        assertEquals("설명", releaseNotesForLocale("## 한국어\n설명\n## 日本語\n説明", "zh"))
+        assertEquals("说明", releaseNotesForLocale("## 中文\n说明\n## 日本語\n説明", "ko"))
+    }
 }
