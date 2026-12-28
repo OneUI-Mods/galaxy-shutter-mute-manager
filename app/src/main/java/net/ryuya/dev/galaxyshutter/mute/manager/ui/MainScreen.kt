@@ -46,10 +46,17 @@ private val ReleaseNotesHeadings = mapOf(
     "ja" to listOf("日本語", "変更点"),
     "en" to listOf("English", "Changes"),
     "zh" to listOf("简体中文", "中文", "更新内容", "更新日志"),
+    "zh-TW" to listOf("繁體中文", "正體中文", "更新內容", "更新日誌"),
     "ko" to listOf("한국어", "변경 사항", "변경사항"),
+    "ru" to listOf("Русский", "Изменения"),
+    "pt" to listOf("Português (Brasil)", "Português", "Alterações"),
+    "id" to listOf("Bahasa Indonesia", "Indonesia", "Perubahan"),
+    "in" to listOf("Bahasa Indonesia", "Indonesia", "Perubahan"),
+    "tr" to listOf("Türkçe", "Değişiklikler"),
+    "es" to listOf("Español", "Cambios"),
 )
 private val ReleaseNotesSection = Regex(
-    """(?m)^##\s*(${ReleaseNotesHeadings.values.flatten().joinToString("|") { Regex.escape(it) }})\s*$"""
+    """(?m)^##\s*(${ReleaseNotesHeadings.values.flatten().distinct().joinToString("|") { Regex.escape(it) }})\s*$"""
 )
 
 internal fun releaseNotesForLocale(body: String, language: String): String {
@@ -61,7 +68,12 @@ internal fun releaseNotesForLocale(body: String, language: String): String {
         return sections.firstOrNull { it.groupValues[1] in headings }
     }
 
-    val selected = sectionFor(language) ?: sectionFor("en") ?: sections.first()
+    // 地域付きタグ（zh-TW 等）で一致しない場合は基本言語コード、さらに英語へフォールバックする
+    val baseLanguage = language.substringBefore('-').substringBefore('_')
+    val selected = sectionFor(language)
+        ?: sectionFor(baseLanguage)
+        ?: sectionFor("en")
+        ?: sections.first()
     val end = sections.firstOrNull { it.range.first > selected.range.first }?.range?.first ?: body.length
     return body.substring(selected.range.last + 1, end).trim()
 }
@@ -232,7 +244,14 @@ internal fun MainScreen(
             uiState.latestRelease?.let { release ->
                 val body = release.body
                 if (!body.isNullOrEmpty()) {
-                    val language = LocalConfiguration.current.locales[0]?.language ?: "en"
+                    val locale = LocalConfiguration.current.locales[0]
+                    val language = when {
+                        locale == null -> "en"
+                        locale.language == "zh" &&
+                            (locale.country.equals("TW", ignoreCase = true) ||
+                                locale.script.equals("Hant", ignoreCase = true)) -> "zh-TW"
+                        else -> locale.language
+                    }
                     val localized = remember(body, language) { releaseNotesForLocale(body, language) }
                     ReleaseNotesCard(body = localized, tagName = release.tagName)
                 }

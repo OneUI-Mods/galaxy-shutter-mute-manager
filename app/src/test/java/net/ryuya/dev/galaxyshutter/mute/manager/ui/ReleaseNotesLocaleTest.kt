@@ -51,4 +51,31 @@ class ReleaseNotesLocaleTest {
         assertEquals("설명", releaseNotesForLocale("## 한국어\n설명\n## 日本語\n説明", "zh"))
         assertEquals("说明", releaseNotesForLocale("## 中文\n说明\n## 日本語\n説明", "ko"))
     }
+
+    @Test fun recognizesAdditionalSixLocaleHeadings() {
+        val body = """
+            ## English
+            English notes
+            ## 繁體中文
+            繁體說明
+            ## Русский
+            Русское описание
+            ## Português (Brasil)
+            Descrição em português
+            ## Bahasa Indonesia
+            Catatan bahasa Indonesia
+            ## Türkçe
+            Türkçe açıklama
+            ## Español
+            Descripción en español
+        """.trimIndent()
+        assertEquals("繁體說明", releaseNotesForLocale(body, "zh-TW"))
+        assertEquals("Русское описание", releaseNotesForLocale(body, "ru"))
+        assertEquals("Descrição em português", releaseNotesForLocale(body, "pt"))
+        assertEquals("Descrição em português", releaseNotesForLocale(body, "pt-BR"))
+        assertEquals("Catatan bahasa Indonesia", releaseNotesForLocale(body, "id"))
+        assertEquals("Catatan bahasa Indonesia", releaseNotesForLocale(body, "in"))
+        assertEquals("Türkçe açıklama", releaseNotesForLocale(body, "tr"))
+        assertEquals("Descripción en español", releaseNotesForLocale(body, "es"))
+    }
 }

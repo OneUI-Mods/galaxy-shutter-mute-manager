@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="material_you">Material You</string>
+    <string name="material_you_description">Adaptar los colores de la app al fondo de pantalla (usa el tema azul predeterminado al desactivarlo)</string>
+    <string name="material_you_unavailable">No es compatible con este dispositivo; se usa el tema azul predeterminado</string>
+    <string name="license_summary">Esta app y sus bibliotecas (%1$d)</string>
+    <string name="license_copied">Copiado</string>
+    <string name="legal_search">Buscar bibliotecas</string>
+    <string name="legal_no_results">No hay bibliotecas coincidentes</string>
+    <string name="legal_clear">Borrar búsqueda</string>
+</resources>

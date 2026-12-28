@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Galaxy Shutter Mute Manager</string>
+
+    <!-- メイン画面 -->
+    <string name="title_manager">Galaxy Shutter Mute Manager</string>
+    <string name="action_settings">Pengaturan</string>
+    <string name="action_refresh">Segarkan</string>
+
+    <string name="shizuku_ready">Shizuku siap</string>
+    <string name="shizuku_checking">Memeriksa Shizuku…</string>
+    <string name="shizuku_permission_required">Izin Shizuku diperlukan</string>
+    <string name="shizuku_denied">Izin Shizuku ditolak</string>
+    <string name="shizuku_not_running">Shizuku tidak berjalan</string>
+    <string name="shizuku_unsupported_version">Perbarui Shizuku ke v11 atau versi lebih baru dan mulai ulang layanannya.</string>
+    <string name="shizuku_permanently_denied">Di Shizuku, izinkan Manager ini pada bagian Aplikasi yang diotorisasi.</string>
+    <string name="open_shizuku">Buka Shizuku</string>
+    <string name="shizuku_grant_permission">Izinkan</string>
+
+    <string name="install_status">Pemasangan</string>
+    <string name="installed_version">Terpasang</string>
+    <string name="latest_version">Terbaru</string>
+    <string name="not_installed">Belum terpasang</string>
+
+    <string name="downloading">Mengunduh… %1$d%%</string>
+    <string name="installing">Memasang…</string>
+    <string name="granting_permission">Memberikan izin…</string>
+
+    <string name="release_notes">Catatan rilis (%1$s)</string>
+
+    <string name="install_processing">Memproses…</string>
+    <string name="install_up_to_date">Sudah terbaru</string>
+    <string name="install_update">Perbarui</string>
+    <string name="install_app">Pasang Galaxy Shutter Mute</string>
+
+    <string name="grant_permission_only">Berikan izin saja</string>
+    <string name="install_from_file">Pasang dari file APK</string>
+    <string name="open_galaxy_shutter_mute">Buka Galaxy Shutter Mute</string>
+    <string name="error_open_shizuku">Tidak dapat membuka Shizuku. Pastikan aplikasi sudah terpasang.</string>
+    <string name="error_open_picker">Tidak ada pemilih file yang tersedia untuk memilih APK.</string>
+    <string name="unlock_for_releases">Buka kunci perangkat untuk memuat pengaturan rilis dan memeriksa pembaruan.</string>
+    <string name="error_open_app">Aplikasi tidak ditemukan</string>
+
+    <!-- 設定画面 -->
+    <string name="settings_title">Pengaturan</string>
+    <string name="action_back">Kembali</string>
+    <string name="github_releases_url">URL GitHub Releases</string>
+    <string name="github_releases_url_desc">URL API GitHub Releases yang digunakan untuk mengunduh APK Galaxy Shutter Mute. Nilai bawaannya adalah repositori resmi.</string>
+    <string name="invalid_url">Masukkan URL HTTPS yang valid</string>
+    <string name="action_save">Simpan</string>
+
+    <!-- エラー表示 -->
+    <string name="error_no_apk">Tidak ada APK yang dapat dipasang ditemukan pada sumber rilis ini.</string>
+    <string name="error_save_url">Tidak dapat menyimpan URL rilis. Silakan coba lagi.</string>
+    <string name="error_fetch_release">Tidak dapat mengambil info rilis:\n%1$s</string>
+    <string name="error_download_apk">Tidak dapat mengunduh APK</string>
+    <string name="error_grant_permission">Tidak dapat memberikan izin: %1$s</string>
+    <string name="error_install_apk">Tidak dapat memasang APK: %1$s</string>
+    <string name="error_test_only_apk">Tidak dapat memasang APK khusus uji coba. Silakan pilih APK rilis.</string>
+    <string name="error_open_file">Tidak dapat membuka file</string>
+    <string name="error_processing">Terjadi kesalahan: %1$s</string>
+    <string name="error_untrusted_apk">Pilih APK rilis Galaxy Shutter Mute yang telah ditandatangani.</string>
+    <string name="error_install_verification">Tidak dapat memverifikasi versi Galaxy Shutter Mute yang terpasang.</string>
+    <string name="authorize_in_main_app">Buka Galaxy Shutter Mute untuk mengizinkan akses Shizuku.</string>
+</resources>

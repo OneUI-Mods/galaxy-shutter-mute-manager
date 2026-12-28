@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Galaxy Shutter Mute Manager</string>
+
+    <!-- メイン画面 -->
+    <string name="title_manager">Galaxy Shutter Mute Manager</string>
+    <string name="action_settings">Configurações</string>
+    <string name="action_refresh">Atualizar</string>
+
+    <string name="shizuku_ready">Shizuku está pronto</string>
+    <string name="shizuku_checking">Verificando o Shizuku…</string>
+    <string name="shizuku_permission_required">Permissão do Shizuku necessária</string>
+    <string name="shizuku_denied">Permissão do Shizuku negada</string>
+    <string name="shizuku_not_running">O Shizuku não está em execução</string>
+    <string name="shizuku_unsupported_version">Atualize o Shizuku para a v11 ou posterior e reinicie o serviço.</string>
+    <string name="shizuku_permanently_denied">No Shizuku, permita este Manager em Aplicativos autorizados.</string>
+    <string name="open_shizuku">Abrir Shizuku</string>
+    <string name="shizuku_grant_permission">Permitir</string>
+
+    <string name="install_status">Instalação</string>
+    <string name="installed_version">Instalado</string>
+    <string name="latest_version">Mais recente</string>
+    <string name="not_installed">Não instalado</string>
+
+    <string name="downloading">Baixando… %1$d%%</string>
+    <string name="installing">Instalando…</string>
+    <string name="granting_permission">Concedendo permissão…</string>
+
+    <string name="release_notes">Notas da versão (%1$s)</string>
+
+    <string name="install_processing">Processando…</string>
+    <string name="install_up_to_date">Atualizado</string>
+    <string name="install_update">Atualizar</string>
+    <string name="install_app">Instalar Galaxy Shutter Mute</string>
+
+    <string name="grant_permission_only">Conceder somente permissão</string>
+    <string name="install_from_file">Instalar a partir de arquivo APK</string>
+    <string name="open_galaxy_shutter_mute">Abrir Galaxy Shutter Mute</string>
+    <string name="error_open_shizuku">Não foi possível abrir o Shizuku. Verifique se está instalado.</string>
+    <string name="error_open_picker">Nenhum seletor de arquivos disponível para escolher um APK.</string>
+    <string name="unlock_for_releases">Desbloqueie o dispositivo para carregar as configurações de versão e verificar atualizações.</string>
+    <string name="error_open_app">App não encontrado</string>
+
+    <!-- 設定画面 -->
+    <string name="settings_title">Configurações</string>
+    <string name="action_back">Voltar</string>
+    <string name="github_releases_url">URL do GitHub Releases</string>
+    <string name="github_releases_url_desc">URL da API do GitHub Releases usada para baixar o APK do Galaxy Shutter Mute. O padrão é o repositório oficial.</string>
+    <string name="invalid_url">Digite uma URL HTTPS válida</string>
+    <string name="action_save">Salvar</string>
+
+    <!-- エラー表示 -->
+    <string name="error_no_apk">Nenhum APK instalável foi encontrado nesta fonte de versão.</string>
+    <string name="error_save_url">Não foi possível salvar a URL de versão. Tente novamente.</string>
+    <string name="error_fetch_release">Não foi possível obter informações da versão:\n%1$s</string>
+    <string name="error_download_apk">Não foi possível baixar o APK</string>
+    <string name="error_grant_permission">Não foi possível conceder permissão: %1$s</string>
+    <string name="error_install_apk">Não foi possível instalar o APK: %1$s</string>
+    <string name="error_test_only_apk">Não é possível instalar um APK somente de teste. Selecione um APK de lançamento.</string>
+    <string name="error_open_file">Não foi possível abrir o arquivo</string>
+    <string name="error_processing">Algo deu errado: %1$s</string>
+    <string name="error_untrusted_apk">Escolha um APK de lançamento assinado do Galaxy Shutter Mute.</string>
+    <string name="error_install_verification">Não foi possível verificar a versão instalada do Galaxy Shutter Mute.</string>
+    <string name="authorize_in_main_app">Abra o Galaxy Shutter Mute para permitir seu acesso ao Shizuku.</string>
+</resources>

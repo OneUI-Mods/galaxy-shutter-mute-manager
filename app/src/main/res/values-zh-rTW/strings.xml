@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Galaxy Shutter Mute Manager</string>
+
+    <!-- メイン画面 -->
+    <string name="title_manager">Galaxy Shutter Mute Manager</string>
+    <string name="action_settings">設定</string>
+    <string name="action_refresh">重新整理</string>
+
+    <string name="shizuku_ready">Shizuku 已就緒</string>
+    <string name="shizuku_checking">正在檢查 Shizuku…</string>
+    <string name="shizuku_permission_required">需要 Shizuku 權限</string>
+    <string name="shizuku_denied">Shizuku 權限已遭拒絕</string>
+    <string name="shizuku_not_running">Shizuku 未執行</string>
+    <string name="shizuku_unsupported_version">請將 Shizuku 更新至 v11 以上版本並重新啟動服務。</string>
+    <string name="shizuku_permanently_denied">請在 Shizuku 的「已授權的應用程式」中允許此 Manager。</string>
+    <string name="open_shizuku">開啟 Shizuku</string>
+    <string name="shizuku_grant_permission">允許</string>
+
+    <string name="install_status">安裝狀態</string>
+    <string name="installed_version">已安裝</string>
+    <string name="latest_version">最新版本</string>
+    <string name="not_installed">尚未安裝</string>
+
+    <string name="downloading">正在下載… %1$d%%</string>
+    <string name="installing">正在安裝…</string>
+    <string name="granting_permission">正在授予權限…</string>
+
+    <string name="release_notes">版本資訊（%1$s）</string>
+
+    <string name="install_processing">處理中…</string>
+    <string name="install_up_to_date">已是最新版本</string>
+    <string name="install_update">更新</string>
+    <string name="install_app">安裝 Galaxy Shutter Mute</string>
+
+    <string name="grant_permission_only">僅授予權限</string>
+    <string name="install_from_file">從 APK 檔案安裝</string>
+    <string name="open_galaxy_shutter_mute">開啟 Galaxy Shutter Mute</string>
+    <string name="error_open_shizuku">無法開啟 Shizuku。請確認是否已安裝。</string>
+    <string name="error_open_picker">沒有可用於選取 APK 的檔案選擇器。</string>
+    <string name="unlock_for_releases">請解鎖裝置以載入發行設定並檢查更新。</string>
+    <string name="error_open_app">找不到應用程式</string>
+
+    <!-- 設定画面 -->
+    <string name="settings_title">設定</string>
+    <string name="action_back">返回</string>
+    <string name="github_releases_url">GitHub Releases URL</string>
+    <string name="github_releases_url_desc">用於下載 Galaxy Shutter Mute APK 的 GitHub Releases API URL。預設為官方儲存庫。</string>
+    <string name="invalid_url">請輸入有效的 HTTPS URL</string>
+    <string name="action_save">儲存</string>
+
+    <!-- エラー表示 -->
+    <string name="error_no_apk">此發行來源中找不到可安裝的 APK。</string>
+    <string name="error_save_url">無法儲存發行 URL。請再試一次。</string>
+    <string name="error_fetch_release">無法取得版本資訊：\n%1$s</string>
+    <string name="error_download_apk">無法下載 APK</string>
+    <string name="error_grant_permission">無法授予權限：%1$s</string>
+    <string name="error_install_apk">無法安裝 APK：%1$s</string>
+    <string name="error_test_only_apk">無法安裝僅供測試的 APK。請選擇正式發行版 APK。</string>
+    <string name="error_open_file">無法開啟檔案</string>
+    <string name="error_processing">發生錯誤：%1$s</string>
+    <string name="error_untrusted_apk">請選擇已簽署的 Galaxy Shutter Mute 正式發行版 APK。</string>
+    <string name="error_install_verification">無法驗證已安裝的 Galaxy Shutter Mute 版本。</string>
+    <string name="authorize_in_main_app">請開啟 Galaxy Shutter Mute 以允許其使用 Shizuku 存取權。</string>
+</resources>
