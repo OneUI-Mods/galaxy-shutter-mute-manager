@@ -56,3 +56,9 @@ Galaxy Shutter Mute Manager использует Shizuku для установк
 Для уменьшения размера релизного APK используются сжатие кода и ресурсов R8, сборка только под `arm64-v8a` и включение языковых ресурсов только для 10 поддерживаемых локалей.
 
 [Руководство разработчика (японский)](development.md) · [Среда сборки](build-environment.md) · [LICENSE](../LICENSE)
+
+## Поддержать разработку
+
+Если этот проект вам полезен, вы можете поддержать мою работу через [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![Поддержать разработку](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

@@ -56,3 +56,9 @@ Android 13 以降の端末では、OS の **「設定」→「アプリ」→「
 リリース APK は、R8 によるコード縮小とリソース縮小に加え、対応 ABI を `arm64-v8a`、言語リソースを対応 10 ロケールに限定して軽量化しています。
 
 [開発者向けガイド（日本語）](docs/development.md) · [ビルド環境](docs/build-environment.md) · [LICENSE](LICENSE)
+
+## 開発を応援する
+
+このプロジェクトが役に立ったら、[GitHub Sponsors](https://github.com/sponsors/ryuya0124) で開発を応援していただけるとうれしいです。
+
+[![開発を応援する](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

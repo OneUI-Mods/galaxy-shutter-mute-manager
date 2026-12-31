@@ -56,3 +56,9 @@ Hataları cihaz modeli, OS sürümü, Manager ve Galaxy Shutter Mute sürümleri
 Sürüm APK boyutunu küçük tutmak için R8 kod ve kaynak küçültme kullanılır; yalnızca `arm64-v8a` ABI'si ve desteklenen 10 dilin kaynakları paketlenir.
 
 [Geliştirici kılavuzu (Japonca)](development.md) · [Derleme ortamı](build-environment.md) · [LICENSE](../LICENSE)
+
+## Geliştirmeye destek olun
+
+Bu projeyi yararlı bulduysanız çalışmalarıma [GitHub Sponsors](https://github.com/sponsors/ryuya0124) üzerinden destek olabilirsiniz.
+
+[![Geliştirmeye destek olun](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

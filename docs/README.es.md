@@ -56,3 +56,9 @@ Informa de errores en [Issues](https://github.com/OneUI-Mods/galaxy-shutter-mute
 Para mantener reducido el tamaño del APK de lanzamiento, la compilación aplica reducción de código y recursos con R8, incluye solo la ABI `arm64-v8a` y conserva únicamente los recursos de los 10 idiomas compatibles.
 
 [Guía para desarrolladores (japonés)](development.md) · [Entorno de compilación](build-environment.md) · [LICENSE](../LICENSE)
+
+## Apoya el desarrollo
+
+Si este proyecto te resulta útil, puedes apoyar mi trabajo a través de [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![Apoya el desarrollo](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

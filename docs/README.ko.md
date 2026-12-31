@@ -56,3 +56,9 @@ Android 13 이상 기기에서는 OS의 **설정 → 애플리케이션 → 앱 
 릴리스 APK는 R8 코드 축소 및 리소스 축소에 더해, 대상 ABI를 `arm64-v8a`로, 언어 리소스를 지원 10개 로케일로 한정하여 용량을 최소화했습니다.
 
 [개발자 가이드(일본어)](development.md) · [빌드 환경](build-environment.md) · [LICENSE](../LICENSE)
+
+## 개발 후원하기
+
+이 프로젝트가 도움이 되었다면 [GitHub Sponsors](https://github.com/sponsors/ryuya0124)를 통해 개발을 후원해 주세요.
+
+[![개발 후원하기](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

@@ -56,3 +56,9 @@ Galaxy Shutter Mute Manager 通过 Shizuku 协助安装、更新 [Galaxy Shutter
 为了缩减正式版 APK 体积，构建时启用了 R8 代码压缩与资源压缩，仅包含 `arm64-v8a` ABI 以及所支持的 10 种语言资源。
 
 [开发者指南（日语）](development.md) · [构建环境](build-environment.md) · [LICENSE](../LICENSE)
+
+## 支持开发
+
+如果这个项目对你有帮助，欢迎通过 [GitHub Sponsors](https://github.com/sponsors/ryuya0124) 支持我的开发工作。
+
+[![支持开发](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

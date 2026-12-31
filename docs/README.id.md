@@ -56,3 +56,9 @@ Laporkan bug melalui [Issues](https://github.com/OneUI-Mods/galaxy-shutter-mute-
 Untuk menjaga ukuran APK rilis tetap kecil, proses build menerapkan penyusutan kode dan sumber daya R8, hanya menyertakan ABI `arm64-v8a`, dan membatasi sumber daya bahasa pada 10 lokal yang didukung.
 
 [Panduan pengembang (Jepang)](development.md) · [Lingkungan build](build-environment.md) · [LICENSE](../LICENSE)
+
+## Dukung pengembangan
+
+Jika proyek ini bermanfaat bagi Anda, Anda bisa mendukung pengembangannya melalui [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![Dukung pengembangan](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)
